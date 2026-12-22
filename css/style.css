@@ -1,0 +1,1167 @@
+/* =========================================================
+   style.css — gaya Dark + Lime Neon untuk web-profile
+   Dibangun di atas Bootstrap 5. Semua warna dan ukuran ada di :root.
+
+   CATATAN SELECTOR YANG DIPAKAI js/script.js (jangan diganti namanya):
+   .skill-group .skill-item .skill-bar-fill .skill-pct
+   .gallery-item .photo-card .is-tilting
+   .lightbox* .is-open .is-changing body.lightbox-open
+   .robo-* #roboholicCard #roboholicDocs .robo-doc-item
+   .reveal .reveal-pending
+   .back-to-top .is-visible
+   .is-invalid-input .is-success
+   ========================================================= */
+
+:root{
+  /* Palet Dark + Lime Neon */
+  --bg:           #000000;   /* latar utama */
+  --panel:        #121212;   /* panel utama & sidebar */
+  --card:         #181818;   /* kartu */
+  --card-hover:   #282828;   /* kartu saat hover */
+  --text:         #FFFFFF;
+  --text-2:       #B3B3B3;   /* teks sekunder */
+  --accent:       #D2FF00;   /* lime neon utama */
+  --accent-hover: #E2FF4D;   /* lebih terang saat tombol di-hover */
+  --accent-dark:  #A6CC00;
+  --on-accent:    #000000;   /* teks & ikon di atas latar lime neon */
+  --error:        #F3727F;
+  --line:         rgba(255,255,255,.1);
+
+  /* Nama lama dipertahankan supaya HTML lama (inline style, utilitas) tetap jalan */
+  --ink:       var(--text);
+  --ink-soft:  var(--text-2);
+  --ink-faint: #8A8A8A;
+  --smoke:     var(--card);
+
+  --radius-lg: 8px;
+  --radius-md: 6px;
+  --gap:       8px;
+  --sidebar-w: 300px;
+  --container-max: 1180px;
+
+  color-scheme: dark;
+}
+/* Situs ini gelap permanen: abaikan data-bs-theme="light" dari sisa penyimpanan lama */
+html, html[data-bs-theme]{ color-scheme: dark; }
+
+/* ---------- Dasar ---------- */
+html{ scroll-behavior:smooth; }
+
+body{
+  font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--text);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+
+h1,h2,h3,h4{
+  font-family:"Inter",-apple-system,"Segoe UI",Arial,sans-serif;
+  font-weight:700;
+  letter-spacing:-0.02em;
+  color:var(--text);
+  margin-bottom:0;
+}
+
+a{ color:inherit; text-decoration:none; }
+a:hover{ color:inherit; }
+
+::selection{ background:var(--accent); color:var(--on-accent); }
+:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+
+.container-custom{
+  max-width:var(--container-max);
+  margin-inline:auto;
+  padding-inline:1.25rem;
+}
+@media (min-width:992px){ .container-custom{ padding-inline:2rem; } }
+
+/* Utilitas Bootstrap yang warnanya tetap */
+.text-secondary{ color:var(--text-2) !important; }
+.text-dark{ color:var(--text) !important; }
+.text-blue{ color:var(--accent) !important; }
+.bg-smoke{ background:var(--card) !important; }
+.section-py{ padding-block:3rem; }
+@media (min-width:768px){ .section-py{ padding-block:3.5rem; } }
+
+/* Tema gelap permanen: tombol ganti tema disembunyikan (JS-nya berhenti sendiri bila tombol tidak ada) */
+.theme-toggle{ display:none !important; }
+
+
+/* =========================================================
+   APP SHELL: sidebar tetap + panel utama yang bisa di-scroll
+   Yang di-scroll adalah .main-panel, bukan window.
+   ========================================================= */
+.app-shell{
+  display:grid;
+  grid-template-columns:var(--sidebar-w) minmax(0,1fr);
+  gap:var(--gap);
+  height:100vh;
+  height:100dvh;
+  padding:var(--gap);
+  box-sizing:border-box;
+  background:var(--bg);
+  overflow:hidden;
+}
+@media (max-width:991.98px){
+  .app-shell{ grid-template-columns:minmax(0,1fr); padding:0; gap:0; }
+}
+
+.main-panel{
+  position:relative;
+  min-height:0;
+  background:var(--panel);
+  border-radius:var(--radius-lg);
+  overflow-x:hidden;
+  overflow-y:auto;
+  scrollbar-gutter:stable;
+  scrollbar-width:thin;
+  scrollbar-color:#535353 transparent;
+  scroll-behavior:smooth;
+}
+.main-panel::-webkit-scrollbar{ width:12px; }
+.main-panel::-webkit-scrollbar-thumb{ background:#535353; border-radius:6px; border:3px solid var(--panel); }
+.main-panel::-webkit-scrollbar-thumb:hover{ background:#7a7a7a; }
+@media (max-width:991.98px){ .main-panel{ border-radius:0; } }
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  flex-direction:column;
+  gap:var(--gap);
+  min-height:0;
+}
+.sidebar-block{
+  background:var(--panel);
+  border-radius:var(--radius-lg);
+  padding:.75rem;
+}
+.sidebar-block--library{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#535353 transparent;
+}
+
+.site-brand{
+  display:flex; align-items:center; gap:.75rem;
+  font-weight:800; font-size:1rem;
+  letter-spacing:-0.01em;
+  color:var(--text);
+}
+.sidebar .site-brand{ padding:.5rem .75rem 1rem; }
+.brand-badge{
+  width:36px; height:36px; border-radius:50%;
+  background:var(--accent); color:var(--on-accent);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:.8rem;
+  flex:none;
+}
+
+.sidebar-nav{ list-style:none; margin:0; padding:0; }
+.sidebar-link{
+  position:relative;
+  display:flex; align-items:center; gap:1.25rem;
+  padding:.65rem .75rem;
+  border-radius:var(--radius-md);
+  color:var(--text-2);
+  font-size:.95rem;
+  font-weight:700;
+  overflow:hidden;
+  transition:color .18s ease;
+}
+/* Blok sapuan lime neon */
+.sidebar-link::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--accent);
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform .2s cubic-bezier(.22,1,.36,1);
+  z-index:0;
+}
+.sidebar-link > *{
+  position:relative;
+  z-index:1;
+}
+.sidebar-link i{
+  width:1.5rem;
+  text-align:center;
+  font-size:1.15rem;
+  flex:none;
+  transition:color .18s ease;
+}
+.sidebar-link.active{ color:var(--text); }
+.sidebar-link.active i{ color:var(--accent); }
+
+/* Hover & fokus keyboard: blok lime penuh + teks/ikon hitam (termasuk item aktif) */
+.sidebar-link:hover::before,
+.sidebar-link:focus-visible::before{
+  transform:scaleX(1);
+}
+.sidebar-link:hover,
+.sidebar-link:focus-visible,
+.sidebar-link.active:hover,
+.sidebar-link.active:focus-visible,
+.sidebar-link.active:hover i,
+.sidebar-link.active:focus-visible i{
+  color:var(--on-accent);
+}
+.sidebar-link:focus-visible{ outline:none; }
+
+.library-title{
+  display:flex; align-items:center; gap:.75rem;
+  padding:.5rem .75rem .75rem;
+  color:var(--text-2);
+  font-size:.95rem;
+  font-weight:700;
+}
+.library-item{
+  position:relative;
+  display:flex; align-items:center; gap:.75rem;
+  padding:.5rem .75rem;
+  border-radius:var(--radius-md);
+  overflow:hidden;
+  transition:color .18s ease;
+}
+.library-item::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--accent);
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform .2s cubic-bezier(.22,1,.36,1);
+  z-index:0;
+}
+.library-item > *{
+  position:relative;
+  z-index:1;
+}
+.library-cover{
+  width:48px; height:48px; flex:none;
+  display:grid; place-items:center;
+  border-radius:4px;
+  background:var(--card-hover);
+  font-size:1.25rem;
+  color:var(--text);
+  transition:background .18s ease, color .18s ease;
+}
+.library-text{ min-width:0; display:flex; flex-direction:column; }
+.library-text strong{
+  font-size:.95rem; font-weight:600; color:var(--text);
+  transition:color .18s ease;
+}
+.library-text span{
+  font-size:.85rem; color:var(--text-2);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  transition:color .18s ease;
+}
+
+.library-item:hover::before,
+.library-item:focus-visible::before{
+  transform:scaleX(1);
+}
+.library-item:hover .library-cover,
+.library-item:focus-visible .library-cover{
+  background:var(--on-accent);
+  color:var(--accent);
+}
+.library-item:hover .library-text strong,
+.library-item:focus-visible .library-text strong{
+  color:var(--on-accent);
+}
+.library-item:hover .library-text span,
+.library-item:focus-visible .library-text span{
+  color:rgba(0,0,0,.72);
+}
+.library-item:focus-visible{ outline:none; }
+
+/* Bilah atas untuk layar kecil (menempel di atas panel) */
+.mobile-topbar{
+  position:sticky; top:0; z-index:20;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:.75rem 1rem;
+  background:rgba(18,18,18,.92);
+  backdrop-filter:blur(8px);
+}
+.mobile-menu{
+  --bs-offcanvas-bg:var(--panel);
+  --bs-offcanvas-color:var(--text);
+}
+.mobile-menu .btn-close{ filter:invert(1) grayscale(100%) brightness(200%); }
+.mobile-menu .nav-link{
+  font-weight:700; font-size:1rem;
+  padding:.85rem 1rem !important;
+  border-radius:var(--radius-md);
+  color:var(--text-2);
+  transition:background .18s ease, color .18s ease;
+}
+.mobile-menu .nav-link:hover,
+.mobile-menu .nav-link:focus-visible{
+  background:var(--accent);
+  color:var(--on-accent);
+}
+.mobile-menu .nav-link.active{
+  background:var(--card-hover);
+  color:var(--accent);
+}
+.mobile-menu .nav-link.active:hover,
+.mobile-menu .nav-link.active:focus-visible{
+  background:var(--accent);
+  color:var(--on-accent);
+}
+
+
+/* =========================================================
+   KEPALA HALAMAN (seperti header playlist)
+   Warna gradasi diatur per halaman lewat --hero-tint
+   ========================================================= */
+.page-hero{
+  background:linear-gradient(180deg, var(--hero-tint,#2B3300) 0%, var(--panel) 100%);
+  padding-top:3rem;
+  padding-bottom:1.5rem;
+}
+.page-type{
+  font-size:.9rem;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:.5rem;
+}
+.page-title{
+  font-size:clamp(2.25rem,6vw,4.5rem);
+  font-weight:800;
+  letter-spacing:-0.04em;
+  line-height:1.05;
+}
+.page-desc{
+  max-width:36rem;
+  margin-top:1rem;
+  margin-bottom:0;
+  color:var(--text-2);
+  line-height:1.6;
+}
+.page-meta{
+  display:flex; flex-wrap:wrap; align-items:center; gap:.5rem;
+  margin-top:1rem;
+  font-size:.9rem;
+  font-weight:500;
+}
+.page-meta span + span::before{
+  content:"•";
+  margin-right:.5rem;
+  color:var(--text-2);
+}
+
+/* Hero profil (index.html): foto bulat + nama besar, seperti halaman artis */
+.profile-hero{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:1.5rem 2rem;
+}
+.profile-cover{
+  width:232px; height:232px; flex:none;
+  border-radius:50%;
+  object-fit:cover;
+  object-position:center 20%;
+  box-shadow:0 4px 60px rgba(0,0,0,.5);
+}
+.profile-text{ flex:1 1 22rem; min-width:0; }
+.page-title--name{ font-size:clamp(2rem,4.5vw,3.75rem); }
+@media (max-width:575.98px){
+  .profile-cover{ width:160px; height:160px; }
+}
+
+.section-title{
+  font-size:1.5rem;
+  font-weight:700;
+  margin-bottom:1rem;
+}
+
+
+/* =========================================================
+   TOMBOL (pil, seperti Spotify)
+   ========================================================= */
+.btn-accent,
+.btn-dark,
+.btn-outline{
+  display:inline-block;
+  border-radius:500px;
+  padding:.7rem 2rem;
+  font-size:.9rem;
+  font-weight:700;
+  text-align:center;
+  transition:transform .15s ease, background .2s ease, border-color .2s ease, color .2s ease;
+}
+.btn-accent{ background:var(--accent); color:var(--on-accent); border:none; }
+.btn-accent:hover{ background:var(--accent-hover); color:var(--on-accent); transform:scale(1.04); }
+
+.btn-dark{ background:#fff; color:#000; border:none; }
+.btn-dark:hover{ background:#f0f0f0; color:#000; transform:scale(1.04); }
+
+.btn-outline{ background:transparent; color:var(--text); border:1px solid #727272; }
+.btn-outline:hover{ background:transparent; color:var(--text); border-color:#fff; transform:scale(1.04); }
+
+/* Tombol play bulat lime neon */
+.play-btn{
+  width:48px; height:48px; flex:none;
+  display:grid; place-items:center;
+  border:none; border-radius:50%;
+  background:var(--accent); color:var(--on-accent);
+  font-size:1rem;
+  box-shadow:0 8px 8px rgba(0,0,0,.3);
+  transition:transform .15s ease, background .2s ease;
+}
+.play-btn:hover{ background:var(--accent-hover); transform:scale(1.06); }
+
+
+/* =========================================================
+   KARTU (album / playlist)
+   ========================================================= */
+.info-card{
+  background:var(--card);
+  border:none;
+  border-radius:var(--radius-lg);
+  transition:background .3s ease;
+}
+.info-card:hover{ background:var(--card-hover); }
+
+.icon-badge{
+  width:56px; height:56px;
+  border-radius:var(--radius-md);
+  background:var(--card-hover);
+  color:var(--accent);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.25rem;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+}
+.icon-badge.dark{ color:var(--text); }
+.info-card:hover .icon-badge{ background:#333; }
+
+.badge-accent{
+  display:inline-block;
+  background:var(--accent); color:var(--on-accent);
+  font-size:.75rem; font-weight:700;
+  padding:.3rem .75rem;
+  border-radius:500px;
+}
+.badge-dark{
+  display:inline-block;
+  background:var(--card-hover); color:var(--text);
+  font-size:.75rem; font-weight:700;
+  padding:.3rem .75rem;
+  border-radius:500px;
+}
+.badge-outline{
+  display:inline-block;
+  border:1px solid #4d4d4d; color:var(--text-2);
+  font-size:.75rem; font-weight:700;
+  padding:.3rem .75rem;
+  border-radius:500px;
+}
+
+/* Kartu yang bisa diklik (kartu UKM Roboholic PENS membuka modal video) */
+.info-card.is-clickable{ position:relative; cursor:pointer; }
+.info-card.is-clickable:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
+.card-action-hint{
+  display:inline-flex; align-items:center; gap:.45rem;
+  font-size:.85rem; font-weight:700;
+  color:var(--accent);
+  transition:gap .2s ease;
+}
+.info-card.is-clickable:hover .card-action-hint{ gap:.65rem; }
+/* Sisakan ruang di kanan supaya teks tidak tertimpa tombol play */
+.info-card.is-clickable .card-action-hint{ padding-right:3.5rem; }
+
+/* Tombol play yang muncul saat kartu di-hover */
+.info-card .play-btn.is-floating{
+  position:absolute; right:1rem; bottom:1rem;
+  opacity:0; transform:translateY(8px);
+  transition:opacity .3s ease, transform .3s ease, background .2s ease;
+}
+.info-card:hover .play-btn.is-floating,
+.info-card:focus-within .play-btn.is-floating,
+.info-card:focus-visible .play-btn.is-floating{
+  opacity:1; transform:none;
+}
+@media (hover:none){ .info-card .play-btn.is-floating{ opacity:1; transform:none; } }
+
+
+/* =========================================================
+   DAFTAR TRACK (pendidikan, prestasi)
+   ========================================================= */
+.track-list{ list-style:none; margin:0; padding:0; }
+
+.track-head,
+.track-row{
+  display:grid;
+  grid-template-columns:2.25rem minmax(0,1fr) auto;
+  gap:1rem;
+  align-items:center;
+  padding:.5rem 1rem;
+}
+.track-head{
+  color:var(--text-2);
+  font-size:.85rem;
+  font-weight:500;
+  border-bottom:1px solid var(--line);
+  margin-bottom:.5rem;
+}
+.track-head > :first-child{ text-align:center; }
+.track-head > :last-child{ text-align:right; }
+@media (min-width:992px){
+  .track-head{ position:sticky; top:0; z-index:5; background:var(--panel); }
+}
+
+.track-row{
+  min-height:64px;
+  border-radius:4px;
+  transition:background .2s ease;
+}
+.track-row:hover{ background:rgba(255,255,255,.1); }
+.track-num{
+  text-align:center;
+  color:var(--text-2);
+  font-variant-numeric:tabular-nums;
+}
+.track-main{ display:flex; align-items:center; gap:1rem; min-width:0; }
+.track-cover{
+  width:44px; height:44px; flex:none;
+  display:grid; place-items:center;
+  border-radius:4px;
+  background:var(--card-hover);
+  color:var(--text-2);
+}
+.track-info{ min-width:0; }
+.track-title{
+  margin:0;
+  font-size:1rem;
+  font-weight:500;
+  color:var(--text);
+  letter-spacing:0;
+}
+.track-sub{
+  margin:0;
+  font-size:.875rem;
+  color:var(--text-2);
+}
+.track-meta{
+  text-align:right;
+  color:var(--text-2);
+  font-size:.875rem;
+  white-space:nowrap;
+}
+/* Baris keterangan tambahan di bawah sub-judul */
+.track-desc{
+  margin:.35rem 0 0;
+  font-size:.875rem;
+  line-height:1.6;
+  color:var(--text-2);
+  max-width:38rem;
+}
+/* Sub-judul berisi beberapa bagian yang dipisah titik */
+.track-sub span + span::before{ content:"•"; margin:0 .45rem; }
+
+.track-row.is-current .track-title,
+.track-row.is-current .track-num,
+.track-row.is-current .track-meta{ color:var(--accent); }
+
+
+/* =========================================================
+   KONTAK
+   ========================================================= */
+.contact-tile{
+  display:flex; flex-direction:column; align-items:center; gap:.6rem;
+  padding:1.6rem 1rem;
+  border-radius:var(--radius-lg);
+  background:var(--card);
+  font-weight:700;
+  font-size:.95rem;
+  color:var(--text);
+  transition:background .3s ease;
+}
+.contact-tile i{ font-size:1.75rem; }
+.contact-tile:hover{ background:var(--card-hover); color:var(--text); }
+.contact-tile.whatsapp i{ color:var(--text); }
+.contact-tile.email i,
+.contact-tile.github i{ color:var(--text); }
+
+/* Validasi form (contact.html) */
+.form-label{ color:var(--text); }
+.form-control{
+  background:#242424;
+  border:1px solid transparent;
+  border-radius:var(--radius-md);
+  color:var(--text);
+  padding:.7rem .9rem;
+}
+.form-control:hover{ border-color:#727272; }
+.form-control:focus{
+  background:#242424;
+  color:var(--text);
+  border-color:#fff;
+  box-shadow:0 0 0 1px #fff;
+}
+.form-control::placeholder{ color:#9A9A9A; }
+.form-control.is-invalid-input,
+.form-control.is-invalid-input:focus{ border-color:var(--error); }
+.form-control.is-invalid-input:focus{ box-shadow:0 0 0 1px var(--error); }
+.form-error.text-danger{ color:var(--error) !important; }
+
+.form-status{
+  display:none;
+  padding:.85rem 1rem;
+  border-radius:var(--radius-md);
+  font-size:.9rem;
+  font-weight:500;
+}
+.form-status.is-success{
+  display:block;
+  background:rgba(210,255,0,.12);
+  border:1px solid rgba(210,255,0,.4);
+  color:var(--accent);
+}
+
+
+/* =========================================================
+   CTA & FOOTER
+   ========================================================= */
+.cta-dark{ background:var(--card); color:var(--text); }
+
+.site-footer{
+  background:transparent;
+  border-top:1px solid var(--line);
+}
+.site-footer h6{
+  font-size:.85rem;
+  font-weight:700;
+  color:var(--text);
+}
+.site-footer ul{ list-style:none; padding:0; margin:0; }
+.site-footer ul li{ margin-bottom:.55rem; }
+.site-footer a{
+  color:var(--text-2);
+  font-size:.9rem;
+  transition:color .2s ease;
+}
+.site-footer a:hover{ color:var(--text); text-decoration:underline; }
+.footer-bottom{
+  border-top:1px solid var(--line);
+  font-size:.8rem;
+  color:var(--text-2);
+}
+
+
+/* =========================================================
+   SKILL BAR (dianimasikan js/script.js: initSkillBars)
+   Lebar bar dianimasikan oleh transition di bawah; JS hanya mengisi width.
+   ========================================================= */
+.skill-group{
+  height:100%;
+  background:var(--card);
+  border-radius:var(--radius-lg);
+  padding:1.25rem 1.25rem 1.5rem;
+}
+.skill-group h4{
+  font-size:1rem;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:1.1rem;
+}
+.skill-item{ margin-bottom:1.1rem; }
+.skill-item:last-child{ margin-bottom:0; }
+.skill-item-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  margin-bottom:.45rem;
+}
+.skill-item-head .skill-name{ font-size:.9rem; font-weight:500; color:var(--text); }
+.skill-item-head .skill-pct{
+  font-size:.8rem; font-weight:500;
+  color:var(--text-2);
+  font-variant-numeric:tabular-nums;
+}
+.skill-bar-track{
+  height:6px;
+  border-radius:99px;
+  background:#4D4D4D;
+  overflow:hidden;
+}
+.skill-bar-fill{
+  height:100%;
+  border-radius:99px;
+  background:var(--text);
+  width:0%;
+  transition:width 1.2s cubic-bezier(.33,1,.68,1);
+}
+
+
+/* =========================================================
+   GALERI DOKUMENTASI (achievements.html)
+   .photo-card di sini tidak berada di dalam .gallery-item,
+   jadi tidak ada tilt maupun lightbox. Biarkan begitu.
+   ========================================================= */
+.photo-card{
+  position:relative;
+  display:block;
+  overflow:hidden;
+  border-radius:var(--radius-md);
+  background:var(--card);
+}
+.photo-card img{
+  width:100%; height:100%;
+  object-fit:cover;
+  display:block;
+  transition:transform .5s ease;
+}
+.photo-card:hover img, .photo-card:focus-visible img{ transform:scale(1.06); }
+.photo-card figcaption{
+  position:absolute; inset:auto 0 0 0;
+  padding:.9rem .9rem .75rem;
+  background:linear-gradient(to top, rgba(0,0,0,.88), rgba(0,0,0,0));
+  color:#fff;
+  font-size:.8rem;
+  opacity:0;
+  transform:translateY(8px);
+  transition:opacity .3s ease, transform .3s ease;
+}
+.photo-card:hover figcaption, .photo-card:focus-within figcaption{
+  opacity:1; transform:translateY(0);
+}
+
+
+/* =========================================================
+   GALERI FOTOGRAFI (gallery.html): grid album
+   Struktur wajib: .gallery-item (pembungkus, tidak miring)
+   > .photo-card (kartu yang miring) > img + figcaption
+   ========================================================= */
+.gallery-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(168px, 1fr));
+  gap:1rem;
+}
+@media (max-width:575.98px){
+  .gallery-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:.75rem; }
+}
+
+.gallery-item .photo-card{
+  display:flex;
+  flex-direction:column;
+  gap:.75rem;
+  padding:.75rem;
+  overflow:visible;
+  background:var(--card);
+  border-radius:var(--radius-lg);
+  cursor:zoom-in;
+  will-change:transform;
+  transition:transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .5s ease, background .3s ease;
+}
+.gallery-item .photo-card:hover{ background:var(--card-hover); }
+
+/* Sampul album: persegi */
+.gallery-item .photo-card img{
+  width:100%; height:auto;
+  aspect-ratio:1 / 1;
+  object-fit:cover;
+  border-radius:var(--radius-md);
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+  transition:none;
+}
+.gallery-item .photo-card:hover img,
+.gallery-item .photo-card:focus-visible img{ transform:none; }
+
+/* Keterangan foto selalu tampil di bawah sampul (JS tetap membacanya untuk lightbox) */
+.gallery-item .photo-card figcaption{
+  position:static;
+  padding:0 .15rem .15rem;
+  background:none;
+  opacity:1;
+  transform:none;
+  color:var(--text);
+  font-size:.95rem;
+  font-weight:700;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* Saat kursor bergerak di atas kartu: transisi dipercepat supaya kartu mengikuti kursor (js: initTilt) */
+.gallery-item .photo-card.is-tilting{
+  transition:transform .12s ease-out, box-shadow .3s ease, background .3s ease;
+  box-shadow:0 24px 40px -20px rgba(0,0,0,.9);
+}
+.gallery-item .photo-card:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
+
+
+/* =========================================================
+   SCROLL REVEAL (.reveal-pending ditambah/dilepas js/script.js)
+   ========================================================= */
+.reveal{
+  transition:opacity .7s ease, transform .7s cubic-bezier(.22,.61,.36,1);
+}
+.reveal-pending{
+  opacity:0;
+  transform:translateY(24px);
+}
+
+
+/* =========================================================
+   LIGHTBOX (dibangun js/script.js; dipakai foto dan video Roboholic)
+   ========================================================= */
+body.lightbox-open{ overflow:hidden; }
+/* Yang ter-scroll adalah panel utama, jadi panel ikut dikunci */
+body.lightbox-open .main-panel{ overflow:hidden; }
+
+.lightbox{
+  position:fixed;
+  inset:0;
+  z-index:2000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,.95);
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .3s ease, visibility 0s linear .3s;
+}
+.lightbox.is-open{
+  opacity:1;
+  visibility:visible;
+  transition:opacity .3s ease, visibility 0s;
+}
+
+.lightbox-figure{
+  margin:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.9rem;
+  padding-inline:1rem;
+}
+.lightbox-img{
+  display:block;
+  max-width:min(88vw, 900px);
+  max-height:calc(100vh - 9rem);
+  max-height:calc(100dvh - 9rem);
+  object-fit:contain;
+  border-radius:var(--radius-md);
+  transition:opacity .25s ease;
+}
+.lightbox-img.is-changing{ opacity:0; }
+.lightbox-caption{
+  max-width:34rem;
+  color:#fff;
+  font-size:.95rem;
+  font-weight:500;
+  text-align:center;
+}
+.lightbox-counter{
+  position:absolute;
+  top:1.5rem;
+  left:1.5rem;
+  color:var(--text-2);
+  font-size:.85rem;
+}
+
+.lightbox-btn{
+  position:absolute;
+  width:46px;
+  height:46px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  border:none;
+  background:rgba(255,255,255,.1);
+  color:#fff;
+  cursor:pointer;
+  transition:background .2s ease, transform .15s ease;
+}
+.lightbox-btn:hover{ background:rgba(255,255,255,.22); transform:scale(1.06); }
+.lightbox-btn:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
+
+.lightbox-close{ top:1rem; right:1rem; }
+.lightbox-nav{ top:50%; margin-top:-23px; }
+.lightbox-nav:hover{ transform:scale(1.06); }
+.lightbox-prev{ left:1rem; }
+.lightbox-next{ right:1rem; }
+
+@media (max-width:575.98px){
+  .lightbox-nav{ top:auto; bottom:1.25rem; margin-top:0; }
+  .lightbox-prev{ left:1.25rem; }
+  .lightbox-next{ right:1.25rem; }
+  .lightbox-img{
+    max-height:calc(100vh - 12rem);
+    max-height:calc(100dvh - 12rem);
+  }
+}
+
+
+/* =========================================================
+   MODAL VIDEO UKM ROBOHOLIC PENS (js: initRoboholicLightbox)
+   Memakai kerangka .lightbox di atas.
+   ========================================================= */
+.robo-lightbox-content{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:1rem;
+  padding-inline:1rem;
+  max-width:92vw;
+}
+.robo-lightbox-video{
+  display:block;
+  max-width:min(88vw, 820px);
+  max-height:calc(100vh - 16rem);
+  max-height:calc(100dvh - 16rem);
+  border-radius:var(--radius-md);
+  background:#000;
+  box-shadow:0 24px 60px rgba(0,0,0,.65);
+}
+.robo-lightbox-info{
+  max-width:min(88vw, 660px);
+  text-align:center;
+}
+.robo-lightbox-title{
+  color:#fff;
+  font-size:1.1rem;
+  font-weight:700;
+  margin-bottom:.35rem;
+}
+.robo-lightbox-desc{
+  color:var(--text-2);
+  font-size:.9rem;
+  line-height:1.65;
+  margin-bottom:0;
+}
+.robo-lightbox-dots{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.5rem;
+  margin-top:.2rem;
+}
+.robo-lightbox-dot{
+  width:9px;
+  height:9px;
+  padding:0;
+  border:none;
+  border-radius:50%;
+  background:#4D4D4D;
+  cursor:pointer;
+  transition:background .2s ease, transform .2s ease;
+}
+.robo-lightbox-dot.is-active{
+  background:var(--accent);
+  transform:scale(1.25);
+}
+@media (max-width:575.98px){
+  .robo-lightbox-video{
+    max-height:calc(100vh - 19rem);
+    max-height:calc(100dvh - 19rem);
+  }
+  .robo-lightbox-title{ font-size:1rem; }
+  .robo-lightbox-desc{ font-size:.85rem; }
+}
+
+
+/* =========================================================
+   TOMBOL KEMBALI KE ATAS (dibuat js/script.js)
+   ========================================================= */
+.back-to-top{
+  position:fixed;
+  right:1.5rem;
+  bottom:1.5rem;
+  z-index:1030;
+  width:46px;
+  height:46px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:none;
+  border-radius:50%;
+  background:var(--accent);
+  color:var(--on-accent);
+  box-shadow:0 8px 16px rgba(0,0,0,.5);
+  cursor:pointer;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(12px);
+  transition:opacity .3s ease, transform .3s ease, visibility .3s ease, background .2s ease;
+}
+.back-to-top.is-visible{
+  opacity:1;
+  visibility:visible;
+  transform:none;
+}
+.back-to-top.is-visible:hover{
+  background:var(--accent-hover);
+  transform:scale(1.06);
+}
+
+
+/* =========================================================
+   LEGACY — dipakai halaman yang belum dikonversi ke sidebar
+   (index, education, achievements, contact). Hapus bagian ini
+   setelah semua halaman memakai .app-shell.
+   ========================================================= */
+.site-navbar{
+  background:rgba(18,18,18,.95);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  padding-block:.85rem;
+}
+.site-navbar .site-brand{ letter-spacing:-0.01em; }
+.site-navbar .nav-link{
+  font-size:.85rem;
+  font-weight:700;
+  color:var(--text-2);
+  padding:.5rem 0 !important;
+  margin-inline:.9rem;
+  border-bottom:2px solid transparent;
+  transition:color .2s ease, border-color .2s ease;
+}
+.site-navbar .nav-link:hover{ color:var(--text); }
+.site-navbar .nav-link.active{ color:var(--text); border-bottom-color:var(--accent); }
+
+.hero-section{
+  background:linear-gradient(180deg,#2B3300 0%, var(--panel) 100%);
+}
+.hero-photo-wrap{ position:relative; }
+.hero-photo-wrap::before{
+  content:"";
+  position:absolute; top:-16px; left:-16px;
+  width:130px; height:130px;
+  background:rgba(210,255,0,.15);
+  border-radius:var(--radius-lg);
+  z-index:0;
+}
+.hero-photo{
+  position:relative; z-index:1;
+  width:100%;
+  aspect-ratio:4/5;
+  object-fit:cover;
+  border-radius:var(--radius-lg);
+  box-shadow:0 25px 50px -20px rgba(0,0,0,.8);
+}
+.hero-quote{
+  position:relative; z-index:1;
+  background:var(--card);
+  border-radius:var(--radius-lg);
+  padding:1.1rem 1.3rem;
+  margin:-2.5rem 1.5rem 0;
+  box-shadow:0 10px 30px -18px rgba(0,0,0,.8);
+}
+
+.timeline-list{
+  position:relative;
+  list-style:none;
+  padding-left:2.4rem;
+  margin:0;
+  border-left:1px solid var(--line);
+}
+@media (min-width:576px){ .timeline-list{ padding-left:3.2rem; } }
+.timeline-list > li{ position:relative; padding-bottom:2.75rem; }
+.timeline-list > li:last-child{ padding-bottom:0; }
+.timeline-dot{
+  position:absolute;
+  left:calc(-2.4rem - 10px);
+  top:.35rem;
+  width:20px; height:20px;
+  border-radius:50%;
+  background:var(--panel);
+  border:2px solid var(--accent);
+  display:flex; align-items:center; justify-content:center;
+}
+@media (min-width:576px){ .timeline-dot{ left:calc(-3.2rem - 10px); } }
+.timeline-dot span{ width:8px; height:8px; border-radius:50%; background:var(--accent); }
+.timeline-dot.is-muted{ border-color:#4D4D4D; }
+.timeline-dot.is-muted span{ background:#727272; }
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ transition:none !important; animation:none !important; }
+  html, .main-panel{ scroll-behavior:auto; }
+}
+
+/* =========================================================
+   VIEW TRANSITIONS (transisi mulus antar halaman HTML)
+   ========================================================= */
+@view-transition {
+  navigation: auto;
+}
+
+/* Matikan fade default root agar background hitam #000000 tidak berkedip */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Sidebar diam di desktop (hanya aktif >= 992px sesuai d-lg-flex) */
+@media (min-width: 992px) {
+  .sidebar {
+    view-transition-name: sidebar;
+  }
+  ::view-transition-old(sidebar) {
+    animation: none;
+    opacity: 0;
+  }
+  ::view-transition-new(sidebar) {
+    animation: none;
+  }
+  ::view-transition-group(sidebar) {
+    z-index: 2;
+  }
+}
+
+/* Hanya .main-panel yang beranimasi saat pindah halaman */
+.main-panel {
+  view-transition-name: main-panel;
+}
+::view-transition-group(main-panel) {
+  z-index: 1;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+@media (max-width: 991.98px) {
+  ::view-transition-group(main-panel) {
+    border-radius: 0;
+  }
+}
+
+/* Gaya default: Slide + Fade halus ala aplikasi modern */
+::view-transition-old(main-panel) {
+  animation: panelOut 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(main-panel) {
+  animation: panelIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes panelOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.99);
+  }
+}
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Ikut mematikan transisi jika pengguna mengaktifkan Reduce Motion */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
