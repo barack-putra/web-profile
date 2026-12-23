@@ -12,6 +12,11 @@
    4. Tombol kembali ke atas -> semua halaman
    5. Tema gelap / terang    -> semua halaman
    6. Validasi form kontak   -> contact.html
+   7. Lightbox Roboholic     -> achievements.html
+   8. Parallax kontur hero   -> index.html (halaman ber-.page-hero--contour)
+   9. Hover teks footer      -> semua halaman (rolling-letter pada .site-footer ul a)
+   10. Animasi menu mobile   -> semua halaman (hamburger & tombol 'X' offcanvas)
+   11. Lime wipe list        -> education.html, achievements.html (.track-table)
    ========================================================= */
 
 'use strict';
@@ -31,6 +36,10 @@ document.addEventListener('DOMContentLoaded', () => {
   initRoboholicLightbox();
   initBackToTop();
   initContactForm();
+  initHeroParallax();
+  initFooterRollLinks();
+  initMobileMenuButtons();
+  initTrackWipeReveal();
 });
 
 
@@ -110,7 +119,7 @@ function countUp(el, target, duration, delay) {
    Atribut data-delay (opsional) memberi jeda agar muncul bergantian.
    ========================================================= */
 function initScrollReveal() {
-  const targets = document.querySelectorAll('.reveal');
+  const targets = document.querySelectorAll('.reveal:not(.track-table)');
   if (targets.length === 0) return;
   if (!hasObserver || reduceMotion) return; // biarkan semua terlihat
 
@@ -348,6 +357,7 @@ function initLightbox(cards) {
    ========================================================= */
 function initBackToTop() {
   const SHOW_AFTER = 300; // piksel
+  const scroller = document.getElementById('mainPanel') || window;
 
   const button = document.createElement('button');
   button.type = 'button';
@@ -356,13 +366,17 @@ function initBackToTop() {
   button.innerHTML = '<i class="fas fa-arrow-up" aria-hidden="true"></i>';
   document.body.appendChild(button);
 
-  function toggleButton() {
-    button.classList.toggle('is-visible', window.scrollY > SHOW_AFTER);
+  function getScrollTop() {
+    return scroller === window ? window.scrollY : scroller.scrollTop;
   }
 
-  window.addEventListener('scroll', toggleButton, { passive: true });
+  function toggleButton() {
+    button.classList.toggle('is-visible', getScrollTop() > SHOW_AFTER);
+  }
+
+  scroller.addEventListener('scroll', toggleButton, { passive: true });
   button.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scroller.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   });
 
   toggleButton(); // cek kondisi awal (misalnya halaman dibuka di tengah)
@@ -703,4 +717,272 @@ function initRoboholicLightbox() {
       show(dx < 0 ? current + 1 : current - 1);
     }
   }, { passive: true });
+}
+
+/* =========================================================
+   8. PARALLAX GARIS KONTUR HERO
+   Memantau scroll pada #mainPanel agar lapisan SVG bergeser
+   halus saat hero di-scroll keluar layar.
+   ========================================================= */
+function initHeroParallax() {
+  if (reduceMotion) return;
+
+  const scroller = document.getElementById('mainPanel') || window;
+  const hero     = document.querySelector('.page-hero--contour');
+  const layer    = hero ? hero.querySelector('.hero-contours svg') : null;
+  if (!hero || !layer) return;
+
+  let ticking = false;
+
+  function update() {
+    const rawScroll  = scroller === window ? window.scrollY : scroller.scrollTop;
+    const heroHeight = hero.offsetHeight;
+
+    if (rawScroll >= -50 && rawScroll <= heroHeight + 50) {
+      const clamped = Math.min(Math.max(rawScroll, 0), heroHeight);
+      const offset  = clamped * 0.25; // selaras dengan top: -30% & height: 140% di CSS
+      layer.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+    }
+    ticking = false;
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      requestAnimationFrame(update);
+      ticking = true;
+    }
+  }
+
+  scroller.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+
+  update();
+}
+
+/* =========================================================
+   9. HOVER ROLLING-LETTER FOOTER (semua halaman)
+   Memecah teks link menu di .site-footer ul a menjadi huruf
+   per-slot agar bergulir naik secara berurutan (stagger) saat
+   di-hover, meniru gaya kinetic footer. Salinan huruf kedua
+   dirender lewat CSS ::after (attr(data-char)) supaya teks
+   seperti email tetap bersih saat disalin (copy-paste).
+   ========================================================= */
+function initFooterRollLinks() {
+  if (reduceMotion) return;
+
+  const links = document.querySelectorAll('.site-footer ul a');
+  if (links.length === 0) return;
+
+  const MAX_TOTAL_STAGGER = 160; // ms — menjaga link panjang & pendek terasa sama sigap
+  const MAX_STEP = 22;           // ms jeda maksimal antar huruf
+
+  links.forEach(link => {
+    // Lewati bila sudah diproses atau berisi elemen HTML lain (mis. ikon)
+    if (link.dataset.rollInit || link.children.length > 0) return;
+
+    const text = link.textContent.trim().replace(/\s+/g, ' ');
+    if (!text) return;
+
+    link.dataset.rollInit = 'true';
+    link.classList.add('roll-link');
+    link.setAttribute('aria-label', text);
+
+    const charTotal = text.replace(/ /g, '').length;
+    const step = charTotal > 1 ? Math.min(MAX_STEP, MAX_TOTAL_STAGGER / (charTotal - 1)) : 0;
+
+    const words = text.split(' ');
+    const fragment = document.createDocumentFragment();
+    let charIndex = 0;
+
+    words.forEach((word, wIdx) => {
+      const wordSpan = document.createElement('span');
+      wordSpan.className = 'roll-word';
+      wordSpan.setAttribute('aria-hidden', 'true');
+
+      Array.from(word).forEach(ch => {
+        const slot = document.createElement('span');
+        slot.className = 'roll-char';
+
+        const inner = document.createElement('span');
+        inner.className = 'roll-char-inner';
+        inner.textContent = ch;
+        inner.setAttribute('data-char', ch);
+        inner.style.setProperty('--d', (charIndex * step).toFixed(1) + 'ms');
+
+        slot.appendChild(inner);
+        wordSpan.appendChild(slot);
+        charIndex++;
+      });
+
+      fragment.appendChild(wordSpan);
+
+      if (wIdx < words.length - 1) {
+        const space = document.createElement('span');
+        space.className = 'roll-space';
+        space.setAttribute('aria-hidden', 'true');
+        space.textContent = ' ';
+        fragment.appendChild(space);
+      }
+    });
+
+    link.textContent = '';
+    link.appendChild(fragment);
+  });
+}
+
+/* =========================================================
+   10. ANIMASI TOMBOL HAMBURGER & 'X' OFFCANVAS (semua halaman)
+   Menunda penutupan offcanvas sedikit saat klik tombol 'X'
+   supaya morphing X -> 2 garis sempat terlihat jelas.
+   ========================================================= */
+function initMobileMenuButtons() {
+  const navMobile = document.getElementById('navMobile');
+  if (!navMobile || typeof bootstrap === 'undefined') return;
+
+  const toggleBtn = document.querySelector(`[data-bs-target="#${navMobile.id}"]`);
+  const closeBtn  = navMobile.querySelector('.menu-btn--close');
+  const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(navMobile);
+
+  let openTimer  = null;
+  let closeTimer = null;
+  let isClosing  = false;
+
+  function setStateInstant(btn, isOpen) {
+    if (!btn) return;
+    btn.classList.add('is-resetting');
+    btn.classList.toggle('is-open', isOpen);
+    btn.classList.remove('is-closing');
+    void btn.offsetWidth; // paksa reflow agar reset langsung diterapkan
+    btn.classList.remove('is-resetting');
+  }
+
+  navMobile.addEventListener('show.bs.offcanvas', () => {
+    clearTimeout(openTimer);
+    clearTimeout(closeTimer);
+    isClosing = false;
+
+    if (toggleBtn) toggleBtn.classList.add('is-open');
+
+    if (closeBtn) {
+      if (reduceMotion) {
+        setStateInstant(closeBtn, true);
+      } else {
+        // Mulai dari 2 garis lalu morph ke 'X' berbarengan dengan drawer meluncur masuk
+        setStateInstant(closeBtn, false);
+        openTimer = setTimeout(() => closeBtn.classList.add('is-open'), 110);
+      }
+    }
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', (e) => {
+      // Hentikan dismiss langsung dari Bootstrap agar animasi tutup sempat dimainkan
+      e.preventDefault();
+      e.stopPropagation();
+      if (isClosing) return;
+
+      if (reduceMotion) {
+        offcanvas.hide();
+        return;
+      }
+
+      isClosing = true;
+      clearTimeout(openTimer);
+      closeBtn.classList.add('is-closing');
+      closeBtn.classList.remove('is-open');
+      if (toggleBtn) toggleBtn.classList.remove('is-open');
+
+      closeTimer = setTimeout(() => {
+        closeBtn.classList.remove('is-closing');
+        offcanvas.hide();
+      }, 320);
+    });
+  }
+
+  // Tangani juga penutupan via klik backdrop, tombol ESC, atau klik tautan menu
+  navMobile.addEventListener('hide.bs.offcanvas', () => {
+    clearTimeout(openTimer);
+    if (toggleBtn) toggleBtn.classList.remove('is-open');
+    if (closeBtn && !isClosing && !reduceMotion) {
+      closeBtn.classList.remove('is-open');
+    }
+  });
+
+  navMobile.addEventListener('hidden.bs.offcanvas', () => {
+    clearTimeout(closeTimer);
+    isClosing = false;
+    if (toggleBtn) toggleBtn.classList.remove('is-open');
+    if (closeBtn) setStateInstant(closeBtn, true);
+  });
+}
+
+/* =========================================================
+   11. LIME WIPE LIST REVEAL (education.html, achievements.html)
+   Efek blok neon lime menyapu kiri -> kanan untuk mengungkap
+   header tabel dan baris list (.track-table) secara berurutan
+   membentuk tangga diagonal saat masuk ke layar.
+   ========================================================= */
+function initTrackWipeReveal() {
+  const tables = document.querySelectorAll('.track-table');
+  if (tables.length === 0) return;
+  if (!hasObserver || reduceMotion) return; // biarkan daftar langsung terlihat
+
+  const root = document.getElementById('mainPanel') || null;
+  const initTime = performance.now();
+
+  tables.forEach(table => {
+    const rows = Array.from(table.querySelectorAll('.track-row'));
+    rows.forEach((row, index) => {
+      row.style.setProperty('--wipe-i', String(Math.min(index, 12)));
+    });
+    table.classList.add('is-wipe-pending');
+  });
+
+  function triggerTable(table) {
+    const rows = Array.from(table.querySelectorAll('.track-row'));
+    const maxIndex = rows.length > 0 ? Math.min(rows.length - 1, 12) : 0;
+    const totalMs = rows.length > 0
+      ? (80 + maxIndex * 80 + 760 + 120)
+      : 720;
+
+    let cleaned = false;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      table.classList.remove('is-wipe-pending', 'is-wipe-revealed');
+      rows.forEach(row => row.style.removeProperty('--wipe-i'));
+    }
+
+    // Beri jeda singkat hanya bila daftar sudah terlihat saat halaman baru dimuat
+    // agar animasi tidak terpotong oleh transisi masuk .main-panel (340ms).
+    const startDelay = (performance.now() - initTime) < 200 ? 240 : 0;
+
+    setTimeout(() => {
+      table.classList.add('is-wipe-revealed');
+
+      const lastRow = rows[maxIndex] || null;
+      if (lastRow) {
+        lastRow.addEventListener('animationend', function onEnd(e) {
+          if (e.animationName !== 'limeWipeBlock') return;
+          lastRow.removeEventListener('animationend', onEnd);
+          cleanup();
+        });
+      }
+
+      // Pengaman jika tab sedang tidak aktif / browser melewati event pseudo-element
+      setTimeout(cleanup, totalMs + 500);
+    }, startDelay);
+  }
+
+  const observer = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      obs.unobserve(entry.target);
+      triggerTable(entry.target);
+    });
+  }, { root, threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
+
+  requestAnimationFrame(() => {
+    tables.forEach(table => observer.observe(table));
+  });
 }

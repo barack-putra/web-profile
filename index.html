@@ -18,7 +18,12 @@
 <div class="offcanvas offcanvas-end mobile-menu" tabindex="-1" id="navMobile">
   <div class="offcanvas-header">
     <span class="site-brand"><span class="brand-badge">BP</span> Barack Putra</span>
-    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+    <button class="menu-btn menu-btn--close is-open" type="button" data-bs-dismiss="offcanvas" aria-label="Tutup menu">
+      <svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true">
+        <path class="menu-line menu-line--top" d="M 15 15 L 32 15 C 39 15, 35 5, 26 14 L 14 26" />
+        <path class="menu-line menu-line--bot" d="M 25 25 L 8 25 C 1 25, 4 4, 14 14 L 26 26" />
+      </svg>
+    </button>
   </div>
   <div class="offcanvas-body">
     <ul class="navbar-nav">
@@ -72,13 +77,31 @@
 
     <header class="mobile-topbar d-lg-none">
       <a class="site-brand" href="index.html"><span class="brand-badge">BP</span><span>Barack Putra</span></a>
-      <button class="btn btn-outline px-3 py-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#navMobile" aria-controls="navMobile" aria-label="Buka menu">
-        <i class="fas fa-bars"></i>
+      <button class="menu-btn menu-btn--toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#navMobile" aria-controls="navMobile" aria-label="Buka menu">
+        <svg class="menu-icon" viewBox="0 0 40 40" aria-hidden="true">
+          <path class="menu-line menu-line--top" d="M 15 15 L 32 15 C 39 15, 35 5, 26 14 L 14 26" />
+          <path class="menu-line menu-line--bot" d="M 25 25 L 8 25 C 1 25, 4 4, 14 14 L 26 26" />
+        </svg>
       </button>
     </header>
 
     <!-- ================= HERO PROFIL ================= -->
-    <section class="page-hero" style="--hero-tint:#282C20;">
+    <section class="page-hero page-hero--contour">
+      <div class="hero-contours" aria-hidden="true">
+        <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMid slice" fill="none">
+          <path class="contour-line" pathLength="1" vector-effect="non-scaling-stroke"
+            d="M-60 90 C 120 20, 210 240, 390 160 C 570 80, 620 -40, 840 60 C 1060 160, 1140 310, 1500 180" />
+          <path class="contour-line contour-line--delay" pathLength="1" vector-effect="non-scaling-stroke"
+            d="M-80 260 C 110 150, 260 360, 480 250 C 700 140, 740 30, 990 150 C 1240 270, 1290 420, 1520 300" />
+          <path class="contour-line" pathLength="1" vector-effect="non-scaling-stroke"
+            d="M-40 430 C 180 310, 340 470, 560 350 C 780 230, 870 140, 1120 270 C 1320 375, 1390 490, 1500 410" />
+          <path class="contour-line contour-line--accent" pathLength="1" vector-effect="non-scaling-stroke"
+            d="M210 -40 C 180 120, 380 210, 520 110 C 660 10, 880 -20, 1020 120 C 1160 260, 1350 220, 1480 60" />
+          <path class="contour-line contour-line--delay" pathLength="1" vector-effect="non-scaling-stroke"
+            d="M680 540 C 780 380, 930 310, 1070 390 C 1210 470, 1290 360, 1490 460" />
+        </svg>
+      </div>
+
       <div class="container-custom">
         <div class="profile-hero">
           <img class="profile-cover" src="img/profil.jpg" alt="Foto M. Barack Setyawan Putra">
@@ -108,8 +131,8 @@
       <h2 class="section-title">Tentang saya</h2>
 
       <p class="text-secondary reveal" style="line-height:1.8;">
-        Mahasiswa D4 teknik Informatika PENS yang memiliki minat dalam bidang software engineering.
-        Salah atu keunggulan saya adalah kemampuan untuk cepat belajar dan menguasai hal hal baru dalam waktu singkat, serta
+        Mahasiswa D4 Teknik Informatika PENS yang memiliki minat dalam bidang software engineering.
+        Salah satu keunggulan saya adalah kemampuan untuk cepat belajar dan menguasai hal-hal baru dalam waktu singkat, serta
         cepat beradaptasi dengan tantangan yang ada. Selain itu, saya terbiasa mengelola waktu dan skala prioritas
         secara terstruktur, sehingga berkomitmen untuk menyelesaikan setiap proyek dan tanggung jawab secara optimal dan tepat waktu.
       </p>
@@ -212,7 +235,7 @@
           <div class="col-lg-8">
             <h2 class="fs-2 mb-2">Mari terhubung</h2>
             <p class="text-secondary mb-0" style="max-width:34rem;">
-              Terbuka untuk kolaborasi, diskusi, maupun sekadar berbincang..
+              Terbuka untuk kolaborasi, diskusi, maupun sekadar berbincang.
             </p>
           </div>
           <div class="col-lg-4 d-flex flex-wrap gap-3 justify-content-lg-end">

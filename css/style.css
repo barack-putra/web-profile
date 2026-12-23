@@ -289,7 +289,6 @@ a:hover{ color:inherit; }
   --bs-offcanvas-bg:var(--panel);
   --bs-offcanvas-color:var(--text);
 }
-.mobile-menu .btn-close{ filter:invert(1) grayscale(100%) brightness(200%); }
 .mobile-menu .nav-link{
   font-weight:700; font-size:1rem;
   padding:.85rem 1rem !important;
@@ -312,6 +311,138 @@ a:hover{ color:inherit; }
   color:var(--on-accent);
 }
 
+/* =========================================================
+   TOMBOL HAMBURGER & 'X' (curved lime sweep + SVG loop morph)
+   ========================================================= */
+.mobile-menu .offcanvas-header{
+  justify-content:space-between;
+}
+
+.menu-btn{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  width:46px;
+  height:46px;
+  padding:0;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  border:1px solid #727272;
+  background:transparent;
+  color:var(--text);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:
+    border-color .35s cubic-bezier(.22,1,.36,1),
+    color .28s ease,
+    transform .22s cubic-bezier(.22,1,.36,1);
+}
+.menu-btn--close{
+  margin-left:auto;
+}
+
+/* Sapuan warna lime melengkung dari atas ke bawah */
+.menu-btn::before{
+  content:"";
+  position:absolute;
+  left:-35%;
+  top:-185%;
+  width:170%;
+  height:185%;
+  border-radius:50%;
+  background:var(--accent);
+  transform:translateY(0);
+  transition:transform .42s cubic-bezier(.76,0,.24,1);
+  pointer-events:none;
+  z-index:0;
+}
+
+/* State hover / fokus / aktif (tombol hamburger juga tetap lime saat menu terbuka) */
+.menu-btn:hover,
+.menu-btn:focus-visible,
+.menu-btn:active,
+.menu-btn--toggle.is-open{
+  border-color:var(--accent);
+  color:var(--on-accent);
+}
+.menu-btn:hover::before,
+.menu-btn:focus-visible::before,
+.menu-btn:active::before,
+.menu-btn--toggle.is-open::before{
+  transform:translateY(66%);
+}
+.menu-btn:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
+.menu-btn.is-closing{
+  transform:scale(.92);
+}
+
+/* Ikon SVG 2 garis zigzag -> loop melengkung -> X */
+.menu-icon{
+  position:relative;
+  z-index:1;
+  width:30px;
+  height:30px;
+  overflow:visible;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  transition:transform .34s cubic-bezier(.22,1,.36,1);
+}
+
+.menu-line{
+  transition:
+    stroke-dashoffset .46s cubic-bezier(.65,0,.35,1),
+    transform .32s cubic-bezier(.22,1,.36,1);
+}
+.menu-line--top{
+  stroke-dasharray:17 60;
+  stroke-dashoffset:0;
+}
+.menu-line--bot{
+  stroke-dasharray:17 65;
+  stroke-dashoffset:0;
+}
+
+/* Saat hamburger di-hover (belum terbuka): dua garis bergeser sejajar tepat di tengah */
+.menu-btn:not(.is-open):hover .menu-line--top,
+.menu-btn:not(.is-open):focus-visible .menu-line--top{
+  transform:translateX(-3.5px);
+}
+.menu-btn:not(.is-open):hover .menu-line--bot,
+.menu-btn:not(.is-open):focus-visible .menu-line--bot{
+  transform:translateX(3.5px);
+}
+
+/* Saat terbuka: garis melengkung lewat loop menuju posisi X di tengah */
+.menu-btn.is-open .menu-line--top{
+  stroke-dashoffset:-33.78;
+  transform:translateX(0);
+}
+.menu-btn.is-open .menu-line--bot{
+  stroke-dashoffset:-40.73;
+  transform:translateX(0);
+}
+
+/* Poles tambahan pada tombol X: rotasi halus saat di-hover */
+.menu-btn--close.is-open:hover .menu-icon,
+.menu-btn--close.is-open:focus-visible .menu-icon{
+  transform:rotate(90deg);
+}
+
+/* Helper reset tanpa animasi dari JS */
+.menu-btn.is-resetting .menu-icon,
+.menu-btn.is-resetting .menu-line,
+.menu-btn.is-resetting::before{
+  transition:none !important;
+}
+
 
 /* =========================================================
    KEPALA HALAMAN (seperti header playlist)
@@ -321,6 +452,66 @@ a:hover{ color:inherit; }
   background:linear-gradient(180deg, var(--hero-tint,#2B3300) 0%, var(--panel) 100%);
   padding-top:3rem;
   padding-bottom:1.5rem;
+}
+
+/* Hero dengan latar kontur SVG dark olive (#282C20 / #363B25) + draw-in + parallax */
+.page-hero--contour{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  background:#282C20;
+}
+/* Gradasi pudar di bagian bawah agar garis menyatu ke --panel (#121212) */
+.page-hero--contour::after{
+  content:"";
+  position:absolute;
+  inset:auto 0 0 0;
+  height:45%;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(180deg, rgba(18,18,18,0) 0%, var(--panel) 100%);
+}
+.page-hero--contour > .container-custom{
+  position:relative;
+  z-index:2;
+}
+.hero-contours{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+/* Tinggi 140% & top -30% agar tepi atas/bawah tidak bolong saat digeser parallax (faktor 0.25) */
+.hero-contours svg{
+  position:absolute;
+  top:-30%;
+  left:0;
+  width:100%;
+  height:140%;
+  display:block;
+  will-change:transform;
+}
+.contour-line{
+  stroke:#363B25;
+  stroke-width:1.5;
+  stroke-linecap:round;
+  stroke-dasharray:1;
+  stroke-dashoffset:0;
+  animation:drawContour 1.8s cubic-bezier(.22,1,.36,1) both;
+}
+.contour-line--delay{
+  animation-delay:.25s;
+}
+/* Satu garis aksen lime neon sangat tipis agar menyambung ke --accent (#D2FF00) */
+.contour-line--accent{
+  stroke:rgba(210,255,0,.16);
+  stroke-width:1.25;
+  animation-delay:.4s;
+}
+@keyframes drawContour{
+  from{ stroke-dashoffset:1; }
+  to  { stroke-dashoffset:0; }
 }
 .page-type{
   font-size:.9rem;
@@ -567,6 +758,114 @@ a:hover{ color:inherit; }
 .track-row.is-current .track-num,
 .track-row.is-current .track-meta{ color:var(--accent); }
 
+/* ---------- Scroll reveal lime block wipe (pendidikan & prestasi) ---------- */
+/* Hanya aktif saat JS menambah .is-wipe-pending / .is-wipe-revealed pada .track-table.
+   Jika JS mati atau prefers-reduced-motion aktif, daftar tetap tampil normal. */
+.track-table.is-wipe-pending .track-head{
+  border-bottom-color:transparent;
+  transition:border-bottom-color .45s ease .12s;
+}
+.track-table.is-wipe-revealed .track-head{
+  border-bottom-color:var(--line);
+}
+
+.track-table.is-wipe-pending .track-head > span{
+  position:relative;
+  overflow:hidden;
+  color:transparent;
+}
+.track-table.is-wipe-pending .track-head > span:first-child{ justify-self:center; }
+.track-table.is-wipe-pending .track-head > span:nth-child(2){ justify-self:start; }
+.track-table.is-wipe-pending .track-head > span:last-child{ justify-self:end; }
+.track-table.is-wipe-pending .track-head > span::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--accent);
+  transform-origin:left center;
+  transform:scaleX(0);
+  pointer-events:none;
+}
+
+.track-table.is-wipe-revealed .track-head > span{
+  animation:limeWipeHeadText .58s steps(1, end) both;
+}
+.track-table.is-wipe-revealed .track-head > span:nth-child(1){ animation-delay:0ms; }
+.track-table.is-wipe-revealed .track-head > span:nth-child(2){ animation-delay:55ms; }
+.track-table.is-wipe-revealed .track-head > span:nth-child(3){ animation-delay:110ms; }
+.track-table.is-wipe-revealed .track-head > span::after{
+  animation:limeWipeBlock .58s linear both;
+  will-change:transform;
+}
+.track-table.is-wipe-revealed .track-head > span:nth-child(1)::after{ animation-delay:0ms; }
+.track-table.is-wipe-revealed .track-head > span:nth-child(2)::after{ animation-delay:55ms; }
+.track-table.is-wipe-revealed .track-head > span:nth-child(3)::after{ animation-delay:110ms; }
+
+.track-table.is-wipe-pending .track-row{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+}
+.track-table.is-wipe-pending .track-row:hover{
+  background:transparent;
+}
+.track-table.is-wipe-pending .track-row > *{
+  opacity:0;
+}
+.track-table.is-wipe-pending .track-row::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--accent);
+  transform-origin:left center;
+  transform:scaleX(0);
+  pointer-events:none;
+  z-index:2;
+}
+
+.track-table.is-wipe-revealed .track-row > *{
+  animation:limeWipeContent .76s steps(1, end) both;
+  animation-delay:calc(var(--wipe-i, 0) * 80ms + 80ms);
+}
+.track-table.is-wipe-revealed .track-row::after{
+  animation:limeWipeBlock .76s linear both;
+  animation-delay:calc(var(--wipe-i, 0) * 80ms + 80ms);
+  will-change:transform;
+}
+
+/* Tahap 1 (0%–45%): blok lime menyapu kiri -> kanan menutup seluruh baris.
+   Jeda penuh (45%–50%): teks berganti tampil di balik blok padat (tanpa kedip).
+   Tahap 2 (50%–100%): blok lime surut ke kanan menyingkap teks kiri -> kanan. */
+@keyframes limeWipeBlock{
+  0%{
+    transform-origin:left center;
+    transform:scaleX(0);
+    animation-timing-function:cubic-bezier(.76,0,.24,1);
+  }
+  45%{
+    transform-origin:left center;
+    transform:scaleX(1);
+    animation-timing-function:linear;
+  }
+  50%{
+    transform-origin:right center;
+    transform:scaleX(1);
+    animation-timing-function:cubic-bezier(.76,0,.24,1);
+  }
+  100%{
+    transform-origin:right center;
+    transform:scaleX(0);
+  }
+}
+@keyframes limeWipeContent{
+  0%, 46.9%{ opacity:0; }
+  47%, 100%{ opacity:1; }
+}
+@keyframes limeWipeHeadText{
+  0%, 46.9%{ color:transparent; }
+  47%, 100%{ color:var(--text-2); }
+}
+
 
 /* =========================================================
    KONTAK
@@ -583,7 +882,7 @@ a:hover{ color:inherit; }
 }
 .contact-tile i{ font-size:1.75rem; }
 .contact-tile:hover{ background:var(--card-hover); color:var(--text); }
-.contact-tile.whatsapp i{ color:var(--text); }
+.contact-tile.whatsapp i{ color:var(--accent); }
 .contact-tile.email i,
 .contact-tile.github i{ color:var(--text); }
 
@@ -639,13 +938,77 @@ a:hover{ color:inherit; }
   color:var(--text);
 }
 .site-footer ul{ list-style:none; padding:0; margin:0; }
-.site-footer ul li{ margin-bottom:.55rem; }
+.site-footer ul li{ margin-bottom:.6rem; }
 .site-footer a{
-  color:var(--text-2);
-  font-size:.9rem;
+  color:var(--text);
+  font-size:.95rem;
+  font-weight:600;
+  letter-spacing:-0.01em;
   transition:color .2s ease;
 }
-.site-footer a:hover{ color:var(--text); text-decoration:underline; }
+.site-footer a:hover{ color:var(--accent); text-decoration:none; }
+
+/* Efek rolling-letter hover untuk menu footer (dipasang otomatis oleh js/script.js) */
+.site-footer ul a.roll-link{
+  display:inline-flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  line-height:1.35;
+  vertical-align:top;
+  text-decoration:none;
+}
+.site-footer ul a.roll-link:hover{
+  color:var(--text);
+  text-decoration:none;
+}
+.site-footer ul a.roll-link:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+  border-radius:3px;
+}
+.roll-word{
+  display:inline-flex;
+  white-space:nowrap;
+}
+.roll-space{
+  display:inline-block;
+  width:.28em;
+}
+.roll-char{
+  position:relative;
+  display:inline-block;
+  overflow:hidden;
+  height:1.35em;
+  line-height:1.35em;
+}
+.roll-char-inner{
+  position:relative;
+  display:inline-block;
+  height:1.35em;
+  line-height:1.35em;
+  will-change:transform;
+  transition:transform .32s cubic-bezier(.22,1,.36,1);
+  transition-delay:var(--d,0ms);
+}
+.roll-char-inner::after{
+  content:attr(data-char);
+  position:absolute;
+  left:0;
+  top:100%;
+  width:100%;
+  height:100%;
+  color:var(--accent); /* ganti ke var(--text) jika ingin putih-ke-putih seperti referensi */
+  pointer-events:none;
+  user-select:none;
+}
+@media (hover:hover) and (pointer:fine){
+  .site-footer ul a.roll-link:hover .roll-char-inner{
+    transform:translateY(-100%);
+  }
+}
+.site-footer ul a.roll-link:focus-visible .roll-char-inner{
+  transform:translateY(-100%);
+}
 .footer-bottom{
   border-top:1px solid var(--line);
   font-size:.8rem;
@@ -1080,88 +1443,82 @@ body.lightbox-open .main-panel{ overflow:hidden; }
 .timeline-dot.is-muted{ border-color:#4D4D4D; }
 .timeline-dot.is-muted span{ background:#727272; }
 
-@media (prefers-reduced-motion: reduce){
-  *, *::before, *::after{ transition:none !important; animation:none !important; }
-  html, .main-panel{ scroll-behavior:auto; }
-}
-
 /* =========================================================
    VIEW TRANSITIONS (transisi mulus antar halaman HTML)
+   Sidebar tetap diam di desktop; hanya .main-panel yang berganti.
    ========================================================= */
-@view-transition {
-  navigation: auto;
+@view-transition{
+  navigation:auto;
 }
 
 /* Matikan fade default root agar background hitam #000000 tidak berkedip */
 ::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
+::view-transition-new(root){
+  animation:none;
 }
 
-/* Sidebar diam di desktop (hanya aktif >= 992px sesuai d-lg-flex) */
-@media (min-width: 992px) {
-  .sidebar {
-    view-transition-name: sidebar;
+@media (min-width:992px){
+  .sidebar{
+    view-transition-name:sidebar;
   }
-  ::view-transition-old(sidebar) {
-    animation: none;
-    opacity: 0;
+  ::view-transition-old(sidebar){
+    animation:none;
+    opacity:0;
   }
-  ::view-transition-new(sidebar) {
-    animation: none;
+  ::view-transition-new(sidebar){
+    animation:none;
   }
-  ::view-transition-group(sidebar) {
-    z-index: 2;
-  }
-}
-
-/* Hanya .main-panel yang beranimasi saat pindah halaman */
-.main-panel {
-  view-transition-name: main-panel;
-}
-::view-transition-group(main-panel) {
-  z-index: 1;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-}
-@media (max-width: 991.98px) {
-  ::view-transition-group(main-panel) {
-    border-radius: 0;
+  ::view-transition-group(sidebar){
+    z-index:2;
   }
 }
 
-/* Gaya default: Slide + Fade halus ala aplikasi modern */
-::view-transition-old(main-panel) {
-  animation: panelOut 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+.main-panel{
+  view-transition-name:main-panel;
 }
-::view-transition-new(main-panel) {
-  animation: panelIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+::view-transition-group(main-panel){
+  z-index:1;
+  overflow:hidden;
+  border-radius:var(--radius-lg);
 }
-
-@keyframes panelOut {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.99);
-  }
-}
-@keyframes panelIn {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+@media (max-width:991.98px){
+  ::view-transition-group(main-panel){
+    border-radius:0;
   }
 }
 
-/* Ikut mematikan transisi jika pengguna mengaktifkan Reduce Motion */
-@media (prefers-reduced-motion: reduce) {
-  @view-transition {
-    navigation: none;
-  }
+/* Slide + Fade halus ala aplikasi modern */
+::view-transition-old(main-panel){
+  animation:panelOut .2s cubic-bezier(.4,0,1,1) both;
+}
+::view-transition-new(main-panel){
+  animation:panelIn .34s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes panelOut{
+  from{ opacity:1; transform:translateY(0) scale(1); }
+  to  { opacity:0; transform:translateY(-10px) scale(.99); }
+}
+@keyframes panelIn{
+  from{ opacity:0; transform:translateY(16px) scale(.99); }
+  to  { opacity:1; transform:translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  @view-transition{ navigation:none; }
+  *, *::before, *::after{ transition:none !important; animation:none !important; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*){ animation:none !important; }
+  html, .main-panel{ scroll-behavior:auto; }
+  .contour-line{ stroke-dashoffset:0 !important; }
+  .hero-contours svg{ transform:none !important; }
+  .site-footer ul a.roll-link:hover .roll-char-inner,
+  .site-footer ul a.roll-link:focus-visible .roll-char-inner{ transform:none !important; }
+  .site-footer ul a.roll-link:hover,
+  .site-footer ul a.roll-link:focus-visible{ color:var(--accent) !important; }
+  .track-table.is-wipe-pending .track-head{ border-bottom-color:var(--line) !important; }
+  .track-table.is-wipe-pending .track-head > span{ color:var(--text-2) !important; }
+  .track-table.is-wipe-pending .track-row > *{ opacity:1 !important; }
+  .track-table .track-head > span::after,
+  .track-table .track-row::after{ display:none !important; }
 }
