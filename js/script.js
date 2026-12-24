@@ -13,10 +13,11 @@
    5. Tema gelap / terang    -> semua halaman
    6. Validasi form kontak   -> contact.html
    7. Lightbox Roboholic     -> achievements.html
-   8. Parallax kontur hero   -> index.html (halaman ber-.page-hero--contour)
+   8. Parallax kontur hero   -> semua halaman (halaman ber-.page-hero--contour)
    9. Hover teks footer      -> semua halaman (rolling-letter pada .site-footer ul a)
    10. Animasi menu mobile   -> semua halaman (hamburger & tombol 'X' offcanvas)
    11. Lime wipe list        -> education.html, achievements.html (.track-table)
+   12. Kontur hero bergerak  -> semua halaman (Canvas 2D marching squares + sinkronisasi simTime)
    ========================================================= */
 
 'use strict';
@@ -36,6 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initRoboholicLightbox();
   initBackToTop();
   initContactForm();
+  initHeroContours();
   initHeroParallax();
   initFooterRollLinks();
   initMobileMenuButtons();
@@ -729,7 +731,7 @@ function initHeroParallax() {
 
   const scroller = document.getElementById('mainPanel') || window;
   const hero     = document.querySelector('.page-hero--contour');
-  const layer    = hero ? hero.querySelector('.hero-contours svg') : null;
+  const layer    = hero ? (hero.querySelector('.hero-contours-canvas') || hero.querySelector('.hero-contours svg')) : null;
   if (!hero || !layer) return;
 
   let ticking = false;
@@ -985,4 +987,375 @@ function initTrackWipeReveal() {
   requestAnimationFrame(() => {
     tables.forEach(table => observer.observe(table));
   });
+}
+
+/* =========================================================
+   12. KONTUR HERO BERGERAK (semua halaman .page-hero--contour)
+   Menggambar garis topografi organik secara real-time di atas
+   <canvas> menggunakan algoritma Marching Squares dengan variasi:
+   - Aliran diagonal halus (kiri bawah -> kanan atas) + efek bernapas
+   - Preset warna & intensitas per halaman lewat data-contour-tone:
+     default ('olive') di index.html, 'calm' di education/achievements,
+     dan 'subtle' di gallery/contact
+   - Sinkronisasi simTime lewat sessionStorage agar posisi kontur
+     menyambung mulus saat berpindah halaman via View Transitions
+   - Interaksi kursor halus (hanya desktop dengan mouse)
+   Fallback: SVG statis tetap dipakai jika JS mati atau reduced-motion aktif.
+   ========================================================= */
+function initHeroContours() {
+  if (reduceMotion) return;
+
+  const hero = document.querySelector('.page-hero--contour');
+  const wrap = hero ? hero.querySelector('.hero-contours') : null;
+  if (!hero || !wrap) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'hero-contours-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  wrap.appendChild(canvas);
+
+  const CONTOUR_TIME_KEY = 'bp-contour-time';
+  const hasMouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  const PRESETS = {
+    olive: {
+      major:  { color: '#7A864C', width: 1.45, alpha: 0.30 },
+      minor:  { color: '#6A7442', width: 1.05, alpha: 0.18 },
+      accent: { color: '#D2FF00', width: 1.25, alpha: 0.15, pulse: 0.04 },
+      mouseAmp: 0.68
+    },
+    calm: {
+      major:  { color: '#FFFFFF', width: 1.25, alpha: 0.16 },
+      minor:  { color: '#FFFFFF', width: 0.95, alpha: 0.09 },
+      accent: { color: '#D2FF00', width: 1.10, alpha: 0.10, pulse: 0.025 },
+      mouseAmp: 0.48
+    },
+    subtle: {
+      major:  { color: '#FFFFFF', width: 1.15, alpha: 0.11 },
+      minor:  { color: '#FFFFFF', width: 0.85, alpha: 0.06 },
+      accent: { color: '#D2FF00', width: 1.00, alpha: 0.07, pulse: 0.02 },
+      mouseAmp: 0.36
+    }
+  };
+
+  const toneKey = hero.dataset.contourTone || 'olive';
+  const palette = PRESETS[toneKey] || PRESETS.olive;
+
+  const LEVELS = [
+    { value: -0.78, type: 'minor' },
+    { value: -0.50, type: 'major' },
+    { value: -0.22, type: 'minor' },
+    { value:  0.06, type: 'major' },
+    { value:  0.34, type: 'accent' },
+    { value:  0.62, type: 'major' },
+    { value:  0.90, type: 'minor' }
+  ];
+
+  function readContourTime() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(CONTOUR_TIME_KEY) || 'null');
+      if (saved && Number.isFinite(saved.t) && saved.t >= 0 && saved.t < 1e7 && Number.isFinite(saved.ts)) {
+        const elapsed = Math.min(2, Math.max(0, (Date.now() - saved.ts) / 1000));
+        return saved.t + elapsed;
+      }
+    } catch (e) {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+    return 0;
+  }
+
+  let width = 0;
+  let height = 0;
+  let cols = 0;
+  let rows = 0;
+  let cell = 16;
+  let field = new Float32Array(0);
+  let xs = new Float32Array(0);
+  let ys = new Float32Array(0);
+
+  let rafId = null;
+  let isInView = true;
+  let lastNow = 0;
+  let simTime = readContourTime();
+
+  function saveContourTime() {
+    try {
+      sessionStorage.setItem(CONTOUR_TIME_KEY, JSON.stringify({
+        t: simTime,
+        ts: Date.now()
+      }));
+    } catch (e) {
+      // Abaikan jika sessionStorage penuh / diblokir
+    }
+  }
+
+  // State interaksi kursor (smoothly damped)
+  let mouseX = 0;
+  let mouseY = 0;
+  let targetMouseX = 0;
+  let targetMouseY = 0;
+  let mouseStrength = 0;
+  let targetMouseStrength = 0;
+  const MOUSE_RADIUS_SQ2 = 2 * 145 * 145;
+
+  function sampleField(x, y, t) {
+    // Aliran diagonal lambat dari kiri bawah menuju kanan atas
+    const u = x * 0.0029 - t * 0.16;
+    const v = y * 0.0029 + t * 0.105;
+
+    // Domain warping agar lengkungan kontur organik, tidak kaku seperti grid gelombang
+    const wu = u + 0.62 * Math.sin(v * 1.45 + t * 0.21) + 0.32 * Math.cos((u + v) * 0.92 - t * 0.15);
+    const wv = v + 0.56 * Math.cos(u * 1.35 - t * 0.18) + 0.30 * Math.sin((u - v) * 1.08 + t * 0.13);
+
+    let h =
+      0.58 * Math.sin(wu * 2.15 + 0.42 * Math.cos(wv * 1.65)) +
+      0.44 * Math.cos(wv * 2.05 - 0.52 * Math.sin(wu * 1.45 + t * 0.19)) +
+      0.28 * Math.sin((wu * 0.88 - wv * 1.18) * 2.35 + t * 0.27) +
+      0.18 * Math.cos((wu * 1.65 + wv * 0.92) * 1.9 - t * 0.14);
+
+    if (mouseStrength > 0.002) {
+      const dx = x - mouseX;
+      const dy = y - mouseY;
+      h += mouseStrength * palette.mouseAmp * Math.exp(-(dx * dx + dy * dy) / MOUSE_RADIUS_SQ2);
+    }
+    return h;
+  }
+
+  function interp(level, v0, v1, p0, p1) {
+    const dv = v1 - v0;
+    if (dv > -1e-6 && dv < 1e-6) return (p0 + p1) * 0.5;
+    const a = (level - v0) / dv;
+    return p0 + (a < 0 ? 0 : a > 1 ? 1 : a) * (p1 - p0);
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    width = w;
+    height = h;
+    cell = w < 640 ? 20 : 16;
+
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    cols = Math.ceil(w / cell) + 1;
+    rows = Math.ceil(h / cell) + 1;
+
+    if (field.length !== cols * rows) {
+      field = new Float32Array(cols * rows);
+    }
+    if (xs.length !== cols) {
+      xs = new Float32Array(cols);
+    }
+    if (ys.length !== rows) {
+      ys = new Float32Array(rows);
+    }
+    for (let c = 0; c < cols; c++) xs[c] = c * cell;
+    for (let r = 0; r < rows; r++) ys[r] = r * cell;
+
+    drawFrame(simTime);
+  }
+
+  function drawLevel(levelObj, t) {
+    const lv = levelObj.value;
+    ctx.beginPath();
+
+    for (let r = 0; r < rows - 1; r++) {
+      const y0 = ys[r];
+      const y1 = ys[r + 1];
+      const rowOffset = r * cols;
+      const nextRowOffset = rowOffset + cols;
+
+      for (let c = 0; c < cols - 1; c++) {
+        const v00 = field[rowOffset + c];
+        const v10 = field[rowOffset + c + 1];
+        const v11 = field[nextRowOffset + c + 1];
+        const v01 = field[nextRowOffset + c];
+
+        const idx =
+          (v00 > lv ? 8 : 0) |
+          (v10 > lv ? 4 : 0) |
+          (v11 > lv ? 2 : 0) |
+          (v01 > lv ? 1 : 0);
+
+        if (idx === 0 || idx === 15) continue;
+
+        const x0 = xs[c];
+        const x1 = xs[c + 1];
+
+        const tx = interp(lv, v00, v10, x0, x1);
+        const ry = interp(lv, v10, v11, y0, y1);
+        const bx = interp(lv, v01, v11, x0, x1);
+        const ly = interp(lv, v00, v01, y0, y1);
+
+        if (idx === 1 || idx === 14) {
+          ctx.moveTo(x0, ly); ctx.lineTo(bx, y1);
+        } else if (idx === 2 || idx === 13) {
+          ctx.moveTo(bx, y1); ctx.lineTo(x1, ry);
+        } else if (idx === 3 || idx === 12) {
+          ctx.moveTo(x0, ly); ctx.lineTo(x1, ry);
+        } else if (idx === 4 || idx === 11) {
+          ctx.moveTo(tx, y0); ctx.lineTo(x1, ry);
+        } else if (idx === 6 || idx === 9) {
+          ctx.moveTo(tx, y0); ctx.lineTo(bx, y1);
+        } else if (idx === 7 || idx === 8) {
+          ctx.moveTo(x0, ly); ctx.lineTo(tx, y0);
+        } else if (idx === 5) {
+          const center = 0.25 * (v00 + v10 + v11 + v01);
+          if (center > lv) {
+            ctx.moveTo(x0, ly); ctx.lineTo(tx, y0);
+            ctx.moveTo(bx, y1); ctx.lineTo(x1, ry);
+          } else {
+            ctx.moveTo(x0, ly); ctx.lineTo(bx, y1);
+            ctx.moveTo(tx, y0); ctx.lineTo(x1, ry);
+          }
+        } else if (idx === 10) {
+          const center = 0.25 * (v00 + v10 + v11 + v01);
+          if (center > lv) {
+            ctx.moveTo(x0, ly); ctx.lineTo(bx, y1);
+            ctx.moveTo(tx, y0); ctx.lineTo(x1, ry);
+          } else {
+            ctx.moveTo(x0, ly); ctx.lineTo(tx, y0);
+            ctx.moveTo(bx, y1); ctx.lineTo(x1, ry);
+          }
+        }
+      }
+    }
+
+    if (levelObj.type === 'accent') {
+      ctx.strokeStyle = palette.accent.color;
+      ctx.lineWidth = palette.accent.width;
+      ctx.globalAlpha = palette.accent.alpha + palette.accent.pulse * Math.sin(t * 0.85);
+    } else if (levelObj.type === 'major') {
+      ctx.strokeStyle = palette.major.color;
+      ctx.lineWidth = palette.major.width;
+      ctx.globalAlpha = palette.major.alpha;
+    } else {
+      ctx.strokeStyle = palette.minor.color;
+      ctx.lineWidth = palette.minor.width;
+      ctx.globalAlpha = palette.minor.alpha;
+    }
+    ctx.stroke();
+  }
+
+  function drawFrame(t) {
+    if (width <= 0 || height <= 0) return;
+
+    for (let r = 0; r < rows; r++) {
+      const y = ys[r];
+      const offset = r * cols;
+      for (let c = 0; c < cols; c++) {
+        field[offset + c] = sampleField(xs[c], y, t);
+      }
+    }
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < LEVELS.length; i++) {
+      drawLevel(LEVELS[i], t);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function tick(now) {
+    rafId = null;
+    if (!isInView || document.hidden) return;
+
+    if (!lastNow) lastNow = now;
+    const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
+    simTime += dt;
+
+    // Haluskan pergerakan kursor dan kekuatan efek topografi
+    const ease = 1 - Math.exp(-dt * 5.5);
+    mouseX += (targetMouseX - mouseX) * ease;
+    mouseY += (targetMouseY - mouseY) * ease;
+    mouseStrength += (targetMouseStrength - mouseStrength) * ease;
+
+    drawFrame(simTime);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (rafId !== null || !isInView || document.hidden) return;
+    lastNow = 0;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  // Simpan simTime sebelum berpindah halaman atau tab disembunyikan
+  window.addEventListener('pagehide', saveContourTime);
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+    const href = (link.getAttribute('href') || '').trim();
+    if (!href || href.startsWith('#') || /^(mailto:|tel:|javascript:)/i.test(href)) return;
+    saveContourTime();
+  }, { capture: true });
+
+  // Interaksi kursor lembut khusus desktop
+  if (hasMouse) {
+    hero.addEventListener('pointermove', event => {
+      const rect = canvas.getBoundingClientRect();
+      targetMouseX = event.clientX - rect.left;
+      targetMouseY = event.clientY - rect.top;
+      if (mouseStrength < 0.01) {
+        mouseX = targetMouseX;
+        mouseY = targetMouseY;
+      }
+      targetMouseStrength = 1;
+    }, { passive: true });
+
+    hero.addEventListener('pointerleave', () => {
+      targetMouseStrength = 0;
+    }, { passive: true });
+  }
+
+  // Jeda animasi saat tab tidak aktif atau hero tidak terlihat di layar
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      saveContourTime();
+      stop();
+    } else {
+      start();
+    }
+  });
+
+  if (hasObserver) {
+    const root = document.getElementById('mainPanel') || null;
+    const viewObserver = new IntersectionObserver(entries => {
+      isInView = entries[0] ? entries[0].isIntersecting : true;
+      if (isInView) start();
+      else stop();
+    }, { root, threshold: 0 });
+    viewObserver.observe(hero);
+  }
+
+  // Jaga ketajaman canvas saat ukuran layar berubah
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(resize);
+    ro.observe(hero);
+  } else {
+    window.addEventListener('resize', resize, { passive: true });
+  }
+
+  // Gambar frame pertama segera lalu pudarkan masuk menggantikan SVG statis
+  resize();
+  wrap.classList.add('is-canvas-active');
+  start();
 }

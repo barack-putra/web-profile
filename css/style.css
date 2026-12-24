@@ -461,6 +461,12 @@ a:hover{ color:inherit; }
   isolation:isolate;
   background:#282C20;
 }
+
+/* Varian kontur untuk halaman sekunder agar --hero-tint tiap halaman tetap terjaga */
+.page-hero--tinted{
+  background:linear-gradient(180deg, var(--hero-tint,#2B3300) 0%, var(--panel) 100%);
+}
+
 /* Gradasi pudar di bagian bawah agar garis menyatu ke --panel (#121212) */
 .page-hero--contour::after{
   content:"";
@@ -483,14 +489,30 @@ a:hover{ color:inherit; }
   overflow:hidden;
 }
 /* Tinggi 140% & top -30% agar tepi atas/bawah tidak bolong saat digeser parallax (faktor 0.25) */
-.hero-contours svg{
+.hero-contours svg,
+.hero-contours-canvas{
   position:absolute;
   top:-30%;
   left:0;
   width:100%;
   height:140%;
   display:block;
+  pointer-events:none;
   will-change:transform;
+}
+.hero-contours svg{
+  opacity:1;
+  transition:opacity .45s ease;
+}
+.hero-contours-canvas{
+  opacity:0;
+  transition:opacity .7s ease;
+}
+.hero-contours.is-canvas-active svg{
+  opacity:0;
+}
+.hero-contours.is-canvas-active .hero-contours-canvas{
+  opacity:1;
 }
 .contour-line{
   stroke:#363B25;
@@ -509,6 +531,25 @@ a:hover{ color:inherit; }
   stroke-width:1.25;
   animation-delay:.4s;
 }
+
+/* Fallback SVG kontur untuk halaman sekunder (--hero-tint berbeda dari olive) */
+.page-hero--tinted .contour-line{
+  stroke:rgba(255,255,255,.11);
+  stroke-width:1.25;
+}
+.page-hero--tinted .contour-line--accent{
+  stroke:rgba(210,255,0,.10);
+  stroke-width:1.1;
+}
+.page-hero--tinted[data-contour-tone="subtle"] .contour-line{
+  stroke:rgba(255,255,255,.075);
+  stroke-width:1.1;
+}
+.page-hero--tinted[data-contour-tone="subtle"] .contour-line--accent{
+  stroke:rgba(210,255,0,.07);
+  stroke-width:1;
+}
+
 @keyframes drawContour{
   from{ stroke-dashoffset:1; }
   to  { stroke-dashoffset:0; }
@@ -1511,7 +1552,8 @@ body.lightbox-open .main-panel{ overflow:hidden; }
   ::view-transition-new(*){ animation:none !important; }
   html, .main-panel{ scroll-behavior:auto; }
   .contour-line{ stroke-dashoffset:0 !important; }
-  .hero-contours svg{ transform:none !important; }
+  .hero-contours svg{ opacity:1 !important; transform:none !important; }
+  .hero-contours-canvas{ display:none !important; }
   .site-footer ul a.roll-link:hover .roll-char-inner,
   .site-footer ul a.roll-link:focus-visible .roll-char-inner{ transform:none !important; }
   .site-footer ul a.roll-link:hover,
