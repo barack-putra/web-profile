@@ -13,11 +13,11 @@
    5. Tema gelap / terang    -> semua halaman
    6. Validasi form kontak   -> contact.html
    7. Lightbox Roboholic     -> achievements.html
-   8. Parallax kontur hero   -> semua halaman (halaman ber-.page-hero--contour)
+   8. Parallax kontur hero   -> semua halaman (.page-hero--contour)
    9. Hover teks footer      -> semua halaman (rolling-letter pada .site-footer ul a)
    10. Animasi menu mobile   -> semua halaman (hamburger & tombol 'X' offcanvas)
    11. Lime wipe list        -> education.html, achievements.html (.track-table)
-   12. Kontur hero bergerak  -> semua halaman (Canvas 2D marching squares + sinkronisasi simTime)
+   12. Kontur hero bergerak  -> semua halaman (.page-hero--contour)
    ========================================================= */
 
 'use strict';
@@ -722,29 +722,37 @@ function initRoboholicLightbox() {
 }
 
 /* =========================================================
-   8. PARALLAX GARIS KONTUR HERO
-   Memantau scroll pada #mainPanel agar lapisan SVG bergeser
-   halus saat hero di-scroll keluar layar.
+   8. PARALLAX GARIS KONTUR HERO (semua halaman)
+   Memantau scroll pada #mainPanel agar lapisan canvas/SVG
+   bergeser halus saat hero di-scroll keluar layar.
    ========================================================= */
 function initHeroParallax() {
   if (reduceMotion) return;
 
   const scroller = document.getElementById('mainPanel') || window;
-  const hero     = document.querySelector('.page-hero--contour');
-  const layer    = hero ? (hero.querySelector('.hero-contours-canvas') || hero.querySelector('.hero-contours svg')) : null;
-  if (!hero || !layer) return;
+  const heroes   = document.querySelectorAll('.page-hero--contour');
+  if (heroes.length === 0) return;
+
+  const items = [];
+  heroes.forEach(hero => {
+    const layer = hero.querySelector('.hero-contours-canvas') || hero.querySelector('.hero-contours svg');
+    if (layer) items.push({ hero, layer });
+  });
+  if (items.length === 0) return;
 
   let ticking = false;
 
   function update() {
-    const rawScroll  = scroller === window ? window.scrollY : scroller.scrollTop;
-    const heroHeight = hero.offsetHeight;
+    const rawScroll = scroller === window ? window.scrollY : scroller.scrollTop;
 
-    if (rawScroll >= -50 && rawScroll <= heroHeight + 50) {
-      const clamped = Math.min(Math.max(rawScroll, 0), heroHeight);
-      const offset  = clamped * 0.25; // selaras dengan top: -30% & height: 140% di CSS
-      layer.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
-    }
+    items.forEach(({ hero, layer }) => {
+      const heroHeight = hero.offsetHeight;
+      if (rawScroll >= -50 && rawScroll <= heroHeight + 50) {
+        const clamped = Math.min(Math.max(rawScroll, 0), heroHeight);
+        const offset  = clamped * 0.25; // selaras dengan top: -30% & height: 140% di CSS
+        layer.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
+      }
+    });
     ticking = false;
   }
 
@@ -990,60 +998,25 @@ function initTrackWipeReveal() {
 }
 
 /* =========================================================
-   12. KONTUR HERO BERGERAK (semua halaman .page-hero--contour)
+   12. KONTUR HERO BERGERAK (semua halaman ber-.page-hero--contour)
    Menggambar garis topografi organik secara real-time di atas
-   <canvas> menggunakan algoritma Marching Squares dengan variasi:
-   - Aliran diagonal halus (kiri bawah -> kanan atas) + efek bernapas
-   - Preset warna & intensitas per halaman lewat data-contour-tone:
-     default ('olive') di index.html, 'calm' di education/achievements,
-     dan 'subtle' di gallery/contact
-   - Sinkronisasi simTime lewat sessionStorage agar posisi kontur
-     menyambung mulus saat berpindah halaman via View Transitions
-   - Interaksi kursor halus (hanya desktop dengan mouse)
-   Fallback: SVG statis tetap dipakai jika JS mati atau reduced-motion aktif.
+   <canvas> menggunakan Marching Squares yang diperhalus:
+   - Perbaikan titik potong tepi sel (2 iterasi safeguarded secant)
+   - Gradien analitik eksak untuk arah tangen kurva (cepat & presisi)
+   - Perangkaian polyline kontinyu (tanpa putus per sel)
+   - Kurva Cubic Hermite Bezier agar bebas sudut patah di lekukan tajam
+   - Aliran lambat, tenang, & interaksi kursor lembut di desktop
+   Fallback: SVG statis tetap dipakai jika JS mati / reduced-motion aktif.
    ========================================================= */
 function initHeroContours() {
   if (reduceMotion) return;
 
-  const hero = document.querySelector('.page-hero--contour');
-  const wrap = hero ? hero.querySelector('.hero-contours') : null;
-  if (!hero || !wrap) return;
+  const heroes = document.querySelectorAll('.page-hero--contour');
+  if (heroes.length === 0) return;
 
-  const canvas = document.createElement('canvas');
-  canvas.className = 'hero-contours-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  wrap.appendChild(canvas);
-
-  const CONTOUR_TIME_KEY = 'bp-contour-time';
   const hasMouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-  const PRESETS = {
-    olive: {
-      major:  { color: '#7A864C', width: 1.45, alpha: 0.30 },
-      minor:  { color: '#6A7442', width: 1.05, alpha: 0.18 },
-      accent: { color: '#D2FF00', width: 1.25, alpha: 0.15, pulse: 0.04 },
-      mouseAmp: 0.68
-    },
-    calm: {
-      major:  { color: '#FFFFFF', width: 1.25, alpha: 0.16 },
-      minor:  { color: '#FFFFFF', width: 0.95, alpha: 0.09 },
-      accent: { color: '#D2FF00', width: 1.10, alpha: 0.10, pulse: 0.025 },
-      mouseAmp: 0.48
-    },
-    subtle: {
-      major:  { color: '#FFFFFF', width: 1.15, alpha: 0.11 },
-      minor:  { color: '#FFFFFF', width: 0.85, alpha: 0.06 },
-      accent: { color: '#D2FF00', width: 1.00, alpha: 0.07, pulse: 0.02 },
-      mouseAmp: 0.36
-    }
-  };
-
-  const toneKey = hero.dataset.contourTone || 'olive';
-  const palette = PRESETS[toneKey] || PRESETS.olive;
-
+  const SPEED = 0.36; // ~3x lebih pelan dan tenang dari versi awal
+  const MOUSE_RADIUS_SQ2 = 2 * 175 * 175;
   const LEVELS = [
     { value: -0.78, type: 'minor' },
     { value: -0.50, type: 'major' },
@@ -1054,308 +1027,565 @@ function initHeroContours() {
     { value:  0.90, type: 'minor' }
   ];
 
-  function readContourTime() {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(CONTOUR_TIME_KEY) || 'null');
-      if (saved && Number.isFinite(saved.t) && saved.t >= 0 && saved.t < 1e7 && Number.isFinite(saved.ts)) {
-        const elapsed = Math.min(2, Math.max(0, (Date.now() - saved.ts) / 1000));
-        return saved.t + elapsed;
+  heroes.forEach(hero => {
+    const wrap = hero.querySelector('.hero-contours');
+    if (!wrap || wrap.querySelector('.hero-contours-canvas')) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'hero-contours-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    wrap.appendChild(canvas);
+
+    let width = 0;
+    let height = 0;
+    let cols = 0;
+    let rows = 0;
+    let hCount = 0;
+    let cell = 12;
+
+    let field = new Float32Array(0);
+    let xs = new Float32Array(0);
+    let ys = new Float32Array(0);
+
+    // Buffer graf tepi sel (tanpa alokasi objek per frame)
+    let stamp = 0;
+    let activeCount = 0;
+    let edgeStamp = new Int32Array(0);
+    let visited = new Int32Array(0);
+    let adj0 = new Int32Array(0);
+    let adj1 = new Int32Array(0);
+    let edgeX = new Float32Array(0);
+    let edgeY = new Float32Array(0);
+    let edgeTX = new Float32Array(0);
+    let edgeTY = new Float32Array(0);
+    let edgeValidG = new Uint8Array(0);
+    let activeEdges = new Int32Array(0);
+
+    let rafId = null;
+    let isInView = true;
+    let lastNow = 0;
+    let simTime = 0;
+
+    // State interaksi kursor (smoothly damped)
+    let mouseX = 0;
+    let mouseY = 0;
+    let targetMouseX = 0;
+    let targetMouseY = 0;
+    let mouseStrength = 0;
+    let targetMouseStrength = 0;
+
+    function sampleField(x, y, t) {
+      const u = x * 0.0029 - t * 0.16;
+      const v = y * 0.0029 + t * 0.105;
+
+      const wu = u + 0.62 * Math.sin(v * 1.45 + t * 0.21) + 0.32 * Math.cos((u + v) * 0.92 - t * 0.15);
+      const wv = v + 0.56 * Math.cos(u * 1.35 - t * 0.18) + 0.30 * Math.sin((u - v) * 1.08 + t * 0.13);
+
+      let h =
+        0.58 * Math.sin(wu * 2.15 + 0.42 * Math.cos(wv * 1.65)) +
+        0.44 * Math.cos(wv * 2.05 - 0.52 * Math.sin(wu * 1.45 + t * 0.19)) +
+        0.28 * Math.sin((wu * 0.88 - wv * 1.18) * 2.35 + t * 0.27) +
+        0.18 * Math.cos((wu * 1.65 + wv * 0.92) * 1.9 - t * 0.14);
+
+      if (mouseStrength > 0.002) {
+        const dx = x - mouseX;
+        const dy = y - mouseY;
+        h += mouseStrength * 0.50 * Math.exp(-(dx * dx + dy * dy) / MOUSE_RADIUS_SQ2);
       }
-    } catch (e) {
-      // Abaikan jika sessionStorage tidak tersedia
+      return h;
     }
-    return 0;
-  }
 
-  let width = 0;
-  let height = 0;
-  let cols = 0;
-  let rows = 0;
-  let cell = 16;
-  let field = new Float32Array(0);
-  let xs = new Float32Array(0);
-  let ys = new Float32Array(0);
+    // Gradien analitik eksak dari sampleField untuk tangen kurva yang presisi dan cepat
+    function setEdgeTangent(id, px, py, t) {
+      const dux = 0.0029;
+      const u = px * 0.0029 - t * 0.16;
+      const v = py * 0.0029 + t * 0.105;
 
-  let rafId = null;
-  let isInView = true;
-  let lastNow = 0;
-  let simTime = readContourTime();
+      const a1 = v * 1.45 + t * 0.21;
+      const a2 = (u + v) * 0.92 - t * 0.15;
+      const b1 = u * 1.35 - t * 0.18;
+      const b2 = (u - v) * 1.08 + t * 0.13;
 
-  function saveContourTime() {
-    try {
-      sessionStorage.setItem(CONTOUR_TIME_KEY, JSON.stringify({
-        t: simTime,
-        ts: Date.now()
-      }));
-    } catch (e) {
-      // Abaikan jika sessionStorage penuh / diblokir
+      const wu = u + 0.62 * Math.sin(a1) + 0.32 * Math.cos(a2);
+      const wv = v + 0.56 * Math.cos(b1) + 0.30 * Math.sin(b2);
+
+      const sa2 = -0.2944 * Math.sin(a2); // -0.32 * 0.92
+      const dwuDu = 1 + sa2;
+      const dwuDv = 0.899 * Math.cos(a1) + sa2; // 0.62 * 1.45
+
+      const cb2 = 0.324 * Math.cos(b2); // 0.30 * 1.08
+      const dwvDu = -0.756 * Math.sin(b1) + cb2; // -0.56 * 1.35
+      const dwvDv = 1 - cb2;
+
+      const w1 = wu * 1.45 + t * 0.19;
+      const wv165 = wv * 1.65;
+      const p1 = wu * 2.15 + 0.42 * Math.cos(wv165);
+      const p2 = wv * 2.05 - 0.52 * Math.sin(w1);
+      const p3 = (wu * 0.88 - wv * 1.18) * 2.35 + t * 0.27;
+      const p4 = (wu * 1.65 + wv * 0.92) * 1.9 - t * 0.14;
+
+      const c1 = 0.58 * Math.cos(p1);
+      const s2 = -0.44 * Math.sin(p2);
+      const c3 = 0.28 * Math.cos(p3);
+      const s4 = -0.18 * Math.sin(p4);
+
+      const dhDwu =
+        c1 * 2.15 +
+        s2 * (-0.754 * Math.cos(w1)) + // -0.52 * 1.45
+        c3 * 2.068 +                   // 0.88 * 2.35
+        s4 * 3.135;                    // 1.65 * 1.9
+
+      const dhDwv =
+        c1 * (-0.693 * Math.sin(wv165)) + // -0.42 * 1.65
+        s2 * 2.05 +
+        c3 * (-2.773) +                   // -1.18 * 2.35
+        s4 * 1.748;                       // 0.92 * 1.9
+
+      let fx = (dhDwu * dwuDu + dhDwv * dwvDu) * dux;
+      let fy = (dhDwu * dwuDv + dhDwv * dwvDv) * dux;
+
+      if (mouseStrength > 0.002) {
+        const dx = px - mouseX;
+        const dy = py - mouseY;
+        const g = mouseStrength * 0.50 * Math.exp(-(dx * dx + dy * dy) / MOUSE_RADIUS_SQ2);
+        const factor = (-2 * g) / MOUSE_RADIUS_SQ2;
+        fx += factor * dx;
+        fy += factor * dy;
+      }
+
+      const norm = Math.hypot(fx, fy);
+      if (norm > 1e-5) {
+        edgeTX[id] = -fy / norm;
+        edgeTY[id] = fx / norm;
+        edgeValidG[id] = 1;
+      } else {
+        edgeTX[id] = 0;
+        edgeTY[id] = 0;
+        edgeValidG[id] = 0;
+      }
     }
-  }
 
-  // State interaksi kursor (smoothly damped)
-  let mouseX = 0;
-  let mouseY = 0;
-  let targetMouseX = 0;
-  let targetMouseY = 0;
-  let mouseStrength = 0;
-  let targetMouseStrength = 0;
-  const MOUSE_RADIUS_SQ2 = 2 * 145 * 145;
+    function ensureEdge(id, x0, y0, v0, x1, y1, v1, lv, t) {
+      if (edgeStamp[id] === stamp) return;
+      edgeStamp[id] = stamp;
+      adj0[id] = -1;
+      adj1[id] = -1;
+      activeEdges[activeCount++] = id;
 
-  function sampleField(x, y, t) {
-    // Aliran diagonal lambat dari kiri bawah menuju kanan atas
-    const u = x * 0.0029 - t * 0.16;
-    const v = y * 0.0029 + t * 0.105;
+      let lo = 0;
+      let hi = 1;
+      let a = v0 - lv;
+      let b = v1 - lv;
+      let px = x0;
+      let py = y0;
 
-    // Domain warping agar lengkungan kontur organik, tidak kaku seperti grid gelombang
-    const wu = u + 0.62 * Math.sin(v * 1.45 + t * 0.21) + 0.32 * Math.cos((u + v) * 0.92 - t * 0.15);
-    const wv = v + 0.56 * Math.cos(u * 1.35 - t * 0.18) + 0.30 * Math.sin((u - v) * 1.08 + t * 0.13);
-
-    let h =
-      0.58 * Math.sin(wu * 2.15 + 0.42 * Math.cos(wv * 1.65)) +
-      0.44 * Math.cos(wv * 2.05 - 0.52 * Math.sin(wu * 1.45 + t * 0.19)) +
-      0.28 * Math.sin((wu * 0.88 - wv * 1.18) * 2.35 + t * 0.27) +
-      0.18 * Math.cos((wu * 1.65 + wv * 0.92) * 1.9 - t * 0.14);
-
-    if (mouseStrength > 0.002) {
-      const dx = x - mouseX;
-      const dy = y - mouseY;
-      h += mouseStrength * palette.mouseAmp * Math.exp(-(dx * dx + dy * dy) / MOUSE_RADIUS_SQ2);
-    }
-    return h;
-  }
-
-  function interp(level, v0, v1, p0, p1) {
-    const dv = v1 - v0;
-    if (dv > -1e-6 && dv < 1e-6) return (p0 + p1) * 0.5;
-    const a = (level - v0) / dv;
-    return p0 + (a < 0 ? 0 : a > 1 ? 1 : a) * (p1 - p0);
-  }
-
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width));
-    const h = Math.max(1, Math.round(rect.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    width = w;
-    height = h;
-    cell = w < 640 ? 20 : 16;
-
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    cols = Math.ceil(w / cell) + 1;
-    rows = Math.ceil(h / cell) + 1;
-
-    if (field.length !== cols * rows) {
-      field = new Float32Array(cols * rows);
-    }
-    if (xs.length !== cols) {
-      xs = new Float32Array(cols);
-    }
-    if (ys.length !== rows) {
-      ys = new Float32Array(rows);
-    }
-    for (let c = 0; c < cols; c++) xs[c] = c * cell;
-    for (let r = 0; r < rows; r++) ys[r] = r * cell;
-
-    drawFrame(simTime);
-  }
-
-  function drawLevel(levelObj, t) {
-    const lv = levelObj.value;
-    ctx.beginPath();
-
-    for (let r = 0; r < rows - 1; r++) {
-      const y0 = ys[r];
-      const y1 = ys[r + 1];
-      const rowOffset = r * cols;
-      const nextRowOffset = rowOffset + cols;
-
-      for (let c = 0; c < cols - 1; c++) {
-        const v00 = field[rowOffset + c];
-        const v10 = field[rowOffset + c + 1];
-        const v11 = field[nextRowOffset + c + 1];
-        const v01 = field[nextRowOffset + c];
-
-        const idx =
-          (v00 > lv ? 8 : 0) |
-          (v10 > lv ? 4 : 0) |
-          (v11 > lv ? 2 : 0) |
-          (v01 > lv ? 1 : 0);
-
-        if (idx === 0 || idx === 15) continue;
-
-        const x0 = xs[c];
-        const x1 = xs[c + 1];
-
-        const tx = interp(lv, v00, v10, x0, x1);
-        const ry = interp(lv, v10, v11, y0, y1);
-        const bx = interp(lv, v01, v11, x0, x1);
-        const ly = interp(lv, v00, v01, y0, y1);
-
-        if (idx === 1 || idx === 14) {
-          ctx.moveTo(x0, ly); ctx.lineTo(bx, y1);
-        } else if (idx === 2 || idx === 13) {
-          ctx.moveTo(bx, y1); ctx.lineTo(x1, ry);
-        } else if (idx === 3 || idx === 12) {
-          ctx.moveTo(x0, ly); ctx.lineTo(x1, ry);
-        } else if (idx === 4 || idx === 11) {
-          ctx.moveTo(tx, y0); ctx.lineTo(x1, ry);
-        } else if (idx === 6 || idx === 9) {
-          ctx.moveTo(tx, y0); ctx.lineTo(bx, y1);
-        } else if (idx === 7 || idx === 8) {
-          ctx.moveTo(x0, ly); ctx.lineTo(tx, y0);
-        } else if (idx === 5) {
-          const center = 0.25 * (v00 + v10 + v11 + v01);
-          if (center > lv) {
-            ctx.moveTo(x0, ly); ctx.lineTo(tx, y0);
-            ctx.moveTo(bx, y1); ctx.lineTo(x1, ry);
+      if (Math.abs(a) < 1e-7) {
+        px = x0;
+        py = y0;
+      } else if (Math.abs(b) < 1e-7) {
+        px = x1;
+        py = y1;
+      } else {
+        for (let it = 0; it < 2; it++) {
+          const denom = b - a;
+          let s;
+          if (denom > 1e-8 || denom < -1e-8) {
+            s = lo - a * (hi - lo) / denom;
+            const margin = 0.05 * (hi - lo);
+            if (s <= lo + margin || s >= hi - margin) {
+              s = 0.5 * (lo + hi);
+            }
           } else {
-            ctx.moveTo(x0, ly); ctx.lineTo(bx, y1);
-            ctx.moveTo(tx, y0); ctx.lineTo(x1, ry);
+            s = 0.5 * (lo + hi);
           }
-        } else if (idx === 10) {
-          const center = 0.25 * (v00 + v10 + v11 + v01);
-          if (center > lv) {
-            ctx.moveTo(x0, ly); ctx.lineTo(bx, y1);
-            ctx.moveTo(tx, y0); ctx.lineTo(x1, ry);
+          const xm = x0 + s * (x1 - x0);
+          const ym = y0 + s * (y1 - y0);
+          const vm = sampleField(xm, ym, t) - lv;
+          if ((vm > 0) === (a > 0)) {
+            lo = s;
+            a = vm;
           } else {
-            ctx.moveTo(x0, ly); ctx.lineTo(tx, y0);
-            ctx.moveTo(bx, y1); ctx.lineTo(x1, ry);
+            hi = s;
+            b = vm;
+          }
+        }
+        const denom = b - a;
+        let s = (denom > 1e-8 || denom < -1e-8)
+          ? lo - a * (hi - lo) / denom
+          : 0.5 * (lo + hi);
+        if (s < 0) s = 0;
+        else if (s > 1) s = 1;
+        px = x0 + s * (x1 - x0);
+        py = y0 + s * (y1 - y0);
+      }
+
+      edgeX[id] = px;
+      edgeY[id] = py;
+      setEdgeTangent(id, px, py, t);
+    }
+
+    function connect(a, b) {
+      if (a === b) return;
+      if (adj0[a] === -1) adj0[a] = b;
+      else if (adj1[a] === -1 && adj0[a] !== b) adj1[a] = b;
+
+      if (adj0[b] === -1) adj0[b] = a;
+      else if (adj1[b] === -1 && adj0[b] !== a) adj1[b] = a;
+    }
+
+    function emitHermite(a, b, prevSign) {
+      const x0 = edgeX[a];
+      const y0 = edgeY[a];
+      const x1 = edgeX[b];
+      const y1 = edgeY[b];
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 0.05) return prevSign;
+
+      if (edgeValidG[a] && edgeValidG[b] && dist >= 1.5) {
+        const sDot = edgeTX[a] * dx + edgeTY[a] * dy;
+        let sign = prevSign;
+        if (sign === 0) {
+          if (Math.abs(sDot) > 1e-5) {
+            sign = sDot >= 0 ? 1 : -1;
+          } else {
+            const avgDot = (edgeTX[a] + edgeTX[b]) * dx + (edgeTY[a] + edgeTY[b]) * dy;
+            sign = avgDot >= 0 ? 1 : -1;
+          }
+        } else if (Math.abs(sDot) > 0.15 * dist) {
+          sign = sDot >= 0 ? 1 : -1;
+        }
+
+        const t0x = edgeTX[a] * sign;
+        const t0y = edgeTY[a] * sign;
+        const t1x = edgeTX[b] * sign;
+        const t1y = edgeTY[b] * sign;
+        const cos0 = Math.max(0, (t0x * dx + t0y * dy) / dist);
+        const cos1 = Math.max(0, (t1x * dx + t1y * dy) / dist);
+        const maxH = 0.55 * dist;
+        const s0 = Math.min(maxH, (2 * dist) / (3 * (1 + cos0)));
+        const s1 = Math.min(maxH, (2 * dist) / (3 * (1 + cos1)));
+
+        ctx.bezierCurveTo(
+          x0 + t0x * s0, y0 + t0y * s0,
+          x1 - t1x * s1, y1 - t1y * s1,
+          x1, y1
+        );
+        return sign;
+      }
+
+      ctx.lineTo(x1, y1);
+      return prevSign;
+    }
+
+    function traceChain(start) {
+      visited[start] = stamp;
+      ctx.moveTo(edgeX[start], edgeY[start]);
+
+      let prev = -1;
+      let curr = start;
+      let last = start;
+      let chainSign = 0;
+
+      for (let guard = 0; guard <= activeCount; guard++) {
+        const n0 = adj0[curr];
+        const n1 = adj1[curr];
+        let next = -1;
+        if (n0 !== -1 && n0 !== prev) next = n0;
+        else if (n1 !== -1 && n1 !== prev) next = n1;
+
+        if (next === -1) {
+          if (last !== curr && Math.hypot(edgeX[curr] - edgeX[last], edgeY[curr] - edgeY[last]) >= 0.05) {
+            emitHermite(last, curr, chainSign);
+          }
+          break;
+        }
+
+        if (next === start) {
+          if (Math.hypot(edgeX[start] - edgeX[last], edgeY[start] - edgeY[last]) >= 0.05) {
+            emitHermite(last, start, chainSign);
+          }
+          break;
+        }
+
+        if (visited[next] === stamp) break;
+
+        visited[next] = stamp;
+        if (Math.hypot(edgeX[next] - edgeX[last], edgeY[next] - edgeY[last]) >= 0.4) {
+          chainSign = emitHermite(last, next, chainSign);
+          last = next;
+        }
+        prev = curr;
+        curr = next;
+      }
+    }
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      width = w;
+      height = h;
+      cell = w < 640 ? 14 : 12;
+
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cols = Math.ceil(w / cell) + 1;
+      rows = Math.ceil(h / cell) + 1;
+      hCount = cols * rows;
+
+      if (field.length !== hCount) field = new Float32Array(hCount);
+      if (xs.length !== cols) xs = new Float32Array(cols);
+      if (ys.length !== rows) ys = new Float32Array(rows);
+
+      const totalEdges = 2 * hCount;
+      if (edgeStamp.length !== totalEdges) {
+        edgeStamp = new Int32Array(totalEdges);
+        visited = new Int32Array(totalEdges);
+        adj0 = new Int32Array(totalEdges);
+        adj1 = new Int32Array(totalEdges);
+        edgeX = new Float32Array(totalEdges);
+        edgeY = new Float32Array(totalEdges);
+        edgeTX = new Float32Array(totalEdges);
+        edgeTY = new Float32Array(totalEdges);
+        edgeValidG = new Uint8Array(totalEdges);
+        activeEdges = new Int32Array(totalEdges);
+        stamp = 0;
+      }
+
+      for (let c = 0; c < cols; c++) xs[c] = c * cell;
+      for (let r = 0; r < rows; r++) ys[r] = r * cell;
+
+      drawFrame(simTime);
+    }
+
+    function drawLevel(levelObj, t) {
+      const lv = levelObj.value;
+      stamp++;
+      if (stamp > 1000000000) {
+        edgeStamp.fill(0);
+        visited.fill(0);
+        stamp = 1;
+      }
+      activeCount = 0;
+
+      for (let r = 0; r < rows - 1; r++) {
+        const y0 = ys[r];
+        const y1 = ys[r + 1];
+        const rowOffset = r * cols;
+        const nextRowOffset = rowOffset + cols;
+
+        for (let c = 0; c < cols - 1; c++) {
+          const v00 = field[rowOffset + c];
+          const v10 = field[rowOffset + c + 1];
+          const v11 = field[nextRowOffset + c + 1];
+          const v01 = field[nextRowOffset + c];
+
+          const idx =
+            (v00 > lv ? 8 : 0) |
+            (v10 > lv ? 4 : 0) |
+            (v11 > lv ? 2 : 0) |
+            (v01 > lv ? 1 : 0);
+
+          if (idx === 0 || idx === 15) continue;
+
+          const x0 = xs[c];
+          const x1 = xs[c + 1];
+
+          const eTop   = rowOffset + c;
+          const eBot   = nextRowOffset + c;
+          const eLeft  = hCount + rowOffset + c;
+          const eRight = eLeft + 1;
+
+          if (idx === 1 || idx === 14) {
+            ensureEdge(eLeft, x0, y0, v00, x0, y1, v01, lv, t);
+            ensureEdge(eBot,  x0, y1, v01, x1, y1, v11, lv, t);
+            connect(eLeft, eBot);
+          } else if (idx === 2 || idx === 13) {
+            ensureEdge(eBot,   x0, y1, v01, x1, y1, v11, lv, t);
+            ensureEdge(eRight, x1, y0, v10, x1, y1, v11, lv, t);
+            connect(eBot, eRight);
+          } else if (idx === 3 || idx === 12) {
+            ensureEdge(eLeft,  x0, y0, v00, x0, y1, v01, lv, t);
+            ensureEdge(eRight, x1, y0, v10, x1, y1, v11, lv, t);
+            connect(eLeft, eRight);
+          } else if (idx === 4 || idx === 11) {
+            ensureEdge(eTop,   x0, y0, v00, x1, y0, v10, lv, t);
+            ensureEdge(eRight, x1, y0, v10, x1, y1, v11, lv, t);
+            connect(eTop, eRight);
+          } else if (idx === 6 || idx === 9) {
+            ensureEdge(eTop, x0, y0, v00, x1, y0, v10, lv, t);
+            ensureEdge(eBot, x0, y1, v01, x1, y1, v11, lv, t);
+            connect(eTop, eBot);
+          } else if (idx === 7 || idx === 8) {
+            ensureEdge(eLeft, x0, y0, v00, x0, y1, v01, lv, t);
+            ensureEdge(eTop,  x0, y0, v00, x1, y0, v10, lv, t);
+            connect(eLeft, eTop);
+          } else if (idx === 5) {
+            ensureEdge(eTop,   x0, y0, v00, x1, y0, v10, lv, t);
+            ensureEdge(eRight, x1, y0, v10, x1, y1, v11, lv, t);
+            ensureEdge(eBot,   x0, y1, v01, x1, y1, v11, lv, t);
+            ensureEdge(eLeft,  x0, y0, v00, x0, y1, v01, lv, t);
+            if (0.25 * (v00 + v10 + v11 + v01) > lv) {
+              connect(eLeft, eTop);
+              connect(eBot, eRight);
+            } else {
+              connect(eLeft, eBot);
+              connect(eTop, eRight);
+            }
+          } else if (idx === 10) {
+            ensureEdge(eTop,   x0, y0, v00, x1, y0, v10, lv, t);
+            ensureEdge(eRight, x1, y0, v10, x1, y1, v11, lv, t);
+            ensureEdge(eBot,   x0, y1, v01, x1, y1, v11, lv, t);
+            ensureEdge(eLeft,  x0, y0, v00, x0, y1, v01, lv, t);
+            if (0.25 * (v00 + v10 + v11 + v01) > lv) {
+              connect(eLeft, eBot);
+              connect(eTop, eRight);
+            } else {
+              connect(eLeft, eTop);
+              connect(eBot, eRight);
+            }
           }
         }
       }
-    }
 
-    if (levelObj.type === 'accent') {
-      ctx.strokeStyle = palette.accent.color;
-      ctx.lineWidth = palette.accent.width;
-      ctx.globalAlpha = palette.accent.alpha + palette.accent.pulse * Math.sin(t * 0.85);
-    } else if (levelObj.type === 'major') {
-      ctx.strokeStyle = palette.major.color;
-      ctx.lineWidth = palette.major.width;
-      ctx.globalAlpha = palette.major.alpha;
-    } else {
-      ctx.strokeStyle = palette.minor.color;
-      ctx.lineWidth = palette.minor.width;
-      ctx.globalAlpha = palette.minor.alpha;
-    }
-    ctx.stroke();
-  }
+      if (activeCount === 0) return;
 
-  function drawFrame(t) {
-    if (width <= 0 || height <= 0) return;
+      ctx.beginPath();
 
-    for (let r = 0; r < rows; r++) {
-      const y = ys[r];
-      const offset = r * cols;
-      for (let c = 0; c < cols; c++) {
-        field[offset + c] = sampleField(xs[c], y, t);
+      // Mulai dari jalur terbuka (ujung berderajat 1) lebih dulu
+      for (let i = 0; i < activeCount; i++) {
+        const id = activeEdges[i];
+        if (visited[id] !== stamp && adj1[id] === -1) {
+          traceChain(id);
+        }
       }
+      // Lanjutkan seluruh loop tertutup yang tersisa
+      for (let i = 0; i < activeCount; i++) {
+        const id = activeEdges[i];
+        if (visited[id] !== stamp) {
+          traceChain(id);
+        }
+      }
+
+      if (levelObj.type === 'accent') {
+        ctx.strokeStyle = '#D2FF00';
+        ctx.lineWidth = 1.25;
+        ctx.globalAlpha = 0.15 + 0.04 * Math.sin(t * 1.1);
+      } else if (levelObj.type === 'major') {
+        ctx.strokeStyle = '#7A864C';
+        ctx.lineWidth = 1.45;
+        ctx.globalAlpha = 0.30;
+      } else {
+        ctx.strokeStyle = '#6A7442';
+        ctx.lineWidth = 1.05;
+        ctx.globalAlpha = 0.18;
+      }
+      ctx.stroke();
     }
 
-    ctx.clearRect(0, 0, width, height);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    function drawFrame(t) {
+      if (width <= 0 || height <= 0) return;
 
-    for (let i = 0; i < LEVELS.length; i++) {
-      drawLevel(LEVELS[i], t);
+      for (let r = 0; r < rows; r++) {
+        const y = ys[r];
+        const offset = r * cols;
+        for (let c = 0; c < cols; c++) {
+          field[offset + c] = sampleField(xs[c], y, t);
+        }
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (let i = 0; i < LEVELS.length; i++) {
+        drawLevel(LEVELS[i], t);
+      }
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 1;
-  }
 
-  function tick(now) {
-    rafId = null;
-    if (!isInView || document.hidden) return;
-
-    if (!lastNow) lastNow = now;
-    const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
-    lastNow = now;
-    simTime += dt;
-
-    // Haluskan pergerakan kursor dan kekuatan efek topografi
-    const ease = 1 - Math.exp(-dt * 5.5);
-    mouseX += (targetMouseX - mouseX) * ease;
-    mouseY += (targetMouseY - mouseY) * ease;
-    mouseStrength += (targetMouseStrength - mouseStrength) * ease;
-
-    drawFrame(simTime);
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function start() {
-    if (rafId !== null || !isInView || document.hidden) return;
-    lastNow = 0;
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function stop() {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
+    function tick(now) {
       rafId = null;
+      if (!isInView || document.hidden) return;
+
+      if (!lastNow) lastNow = now;
+      const dt = Math.min(0.04, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      simTime += dt * SPEED;
+
+      const ease = 1 - Math.exp(-dt * 3.8);
+      mouseX += (targetMouseX - mouseX) * ease;
+      mouseY += (targetMouseY - mouseY) * ease;
+      mouseStrength += (targetMouseStrength - mouseStrength) * ease;
+
+      drawFrame(simTime);
+      rafId = requestAnimationFrame(tick);
     }
-  }
 
-  // Simpan simTime sebelum berpindah halaman atau tab disembunyikan
-  window.addEventListener('pagehide', saveContourTime);
-  document.addEventListener('click', event => {
-    const link = event.target.closest('a[href]');
-    if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
-    const href = (link.getAttribute('href') || '').trim();
-    if (!href || href.startsWith('#') || /^(mailto:|tel:|javascript:)/i.test(href)) return;
-    saveContourTime();
-  }, { capture: true });
+    function start() {
+      if (rafId !== null || !isInView || document.hidden) return;
+      lastNow = 0;
+      rafId = requestAnimationFrame(tick);
+    }
 
-  // Interaksi kursor lembut khusus desktop
-  if (hasMouse) {
-    hero.addEventListener('pointermove', event => {
-      const rect = canvas.getBoundingClientRect();
-      targetMouseX = event.clientX - rect.left;
-      targetMouseY = event.clientY - rect.top;
-      if (mouseStrength < 0.01) {
-        mouseX = targetMouseX;
-        mouseY = targetMouseY;
+    function stop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
       }
-      targetMouseStrength = 1;
-    }, { passive: true });
-
-    hero.addEventListener('pointerleave', () => {
-      targetMouseStrength = 0;
-    }, { passive: true });
-  }
-
-  // Jeda animasi saat tab tidak aktif atau hero tidak terlihat di layar
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      saveContourTime();
-      stop();
-    } else {
-      start();
     }
+
+    if (hasMouse) {
+      hero.addEventListener('pointermove', event => {
+        const rect = canvas.getBoundingClientRect();
+        targetMouseX = event.clientX - rect.left;
+        targetMouseY = event.clientY - rect.top;
+        if (mouseStrength < 0.01) {
+          mouseX = targetMouseX;
+          mouseY = targetMouseY;
+        }
+        targetMouseStrength = 1;
+      }, { passive: true });
+
+      hero.addEventListener('pointerleave', () => {
+        targetMouseStrength = 0;
+      }, { passive: true });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else start();
+    });
+
+    if (hasObserver) {
+      const root = document.getElementById('mainPanel') || null;
+      const viewObserver = new IntersectionObserver(entries => {
+        isInView = entries[0] ? entries[0].isIntersecting : true;
+        if (isInView) start();
+        else stop();
+      }, { root, threshold: 0 });
+      viewObserver.observe(hero);
+    }
+
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(resize);
+      ro.observe(hero);
+    } else {
+      window.addEventListener('resize', resize, { passive: true });
+    }
+
+    resize();
+    wrap.classList.add('is-canvas-active');
+    start();
   });
-
-  if (hasObserver) {
-    const root = document.getElementById('mainPanel') || null;
-    const viewObserver = new IntersectionObserver(entries => {
-      isInView = entries[0] ? entries[0].isIntersecting : true;
-      if (isInView) start();
-      else stop();
-    }, { root, threshold: 0 });
-    viewObserver.observe(hero);
-  }
-
-  // Jaga ketajaman canvas saat ukuran layar berubah
-  if ('ResizeObserver' in window) {
-    const ro = new ResizeObserver(resize);
-    ro.observe(hero);
-  } else {
-    window.addEventListener('resize', resize, { passive: true });
-  }
-
-  // Gambar frame pertama segera lalu pudarkan masuk menggantikan SVG statis
-  resize();
-  wrap.classList.add('is-canvas-active');
-  start();
 }
